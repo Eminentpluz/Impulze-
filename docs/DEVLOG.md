@@ -11,3 +11,7 @@ NOT verified (sandbox had no network and no npm registry access):
 - Any live call to CoinGecko, GeckoTerminal or Solana RPC.
 - Rendering in a browser, mobile layout, accessibility.
 - Deployment.
+
+## 2026-12-07: engine layer
+Introduced `src/engines` per the architecture diagram. Provider adapters now return raw facts only; judgement (checks, evidence, limitations) lives in engines. Pages call engines. Added tests for engine outcomes (invalid input, provider outage, partial-failure overview). 20/20 unit tests pass; lib + engines type-check apart from missing `@types/node`.
+Still unverified: install, `next build`, live APIs, browser rendering, deployment, GitHub push (no GitHub access from this session).

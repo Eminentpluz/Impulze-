@@ -37,8 +37,8 @@ Statuses: NOT STARTED, IN PROGRESS, BLOCKED, IMPLEMENTED, TESTED, VERIFIED. IMPL
 | # | Feature | Status | Files | Notes |
 |---|---|---|---|---|
 | 17 | Token Contract Scanner | IN PROGRESS | src/app/(app)/xray/page.tsx | Authority checks only (3 of the planned checks). |
-| 18 | Mint Authority Detection | IN PROGRESS | src/lib/providers/solana-rpc.ts, src/app/(app)/xray/page.tsx | Implemented + unit-tested on fixtures; not yet run against live RPC. |
-| 19 | Freeze Authority Detection | IN PROGRESS | src/lib/providers/solana-rpc.ts, src/app/(app)/xray/page.tsx | Same as #18. |
+| 18 | Mint Authority Detection | IN PROGRESS | src/engines/risk/xray.ts, src/lib/providers/solana-rpc.ts, src/app/(app)/xray/page.tsx | Implemented + unit-tested on fixtures; not yet run against live RPC. |
+| 19 | Freeze Authority Detection | IN PROGRESS | src/engines/risk/xray.ts, src/lib/providers/solana-rpc.ts, src/app/(app)/xray/page.tsx | Same as #18. |
 | 20 | Metadata Mutability Check | NOT STARTED |  |  |
 | 21 | Top Holder Concentration Analysis | NOT STARTED |  |  |
 | 22 | Creator Wallet Investigation | NOT STARTED |  |  |

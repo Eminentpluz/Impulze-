@@ -43,15 +43,12 @@ export interface Check {
   evidence: string;
   source: string;
 }
-export interface MintReport {
+/** Raw on-chain mint account as parsed from RPC. No judgement applied here. */
+export interface MintAccount {
   mint: string;
   program: string;
   decimals: number;
   supplyRaw: string;
   mintAuthority: string | null;
   freezeAuthority: string | null;
-  checks: Check[];
-  fetchedAt: number;
-  stale: boolean;
-  limitations: string[];
 }

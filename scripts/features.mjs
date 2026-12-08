@@ -20,8 +20,8 @@ export const CATEGORIES = [
 // Honest status overrides. Anything not listed is NOT STARTED.
 // IMPLEMENTED = code exists. It is NOT VERIFIED until exercised against live providers.
 export const STATUS = {
-  18: { s: "IN PROGRESS", files: "src/lib/providers/solana-rpc.ts, src/app/(app)/xray/page.tsx", note: "Implemented + unit-tested on fixtures; not yet run against live RPC." },
-  19: { s: "IN PROGRESS", files: "src/lib/providers/solana-rpc.ts, src/app/(app)/xray/page.tsx", note: "Same as #18." },
+  18: { s: "IN PROGRESS", files: "src/engines/risk/xray.ts, src/lib/providers/solana-rpc.ts, src/app/(app)/xray/page.tsx", note: "Implemented + unit-tested on fixtures; not yet run against live RPC." },
+  19: { s: "IN PROGRESS", files: "src/engines/risk/xray.ts, src/lib/providers/solana-rpc.ts, src/app/(app)/xray/page.tsx", note: "Same as #18." },
   17: { s: "IN PROGRESS", files: "src/app/(app)/xray/page.tsx", note: "Authority checks only (3 of the planned checks)." },
   2:  { s: "IN PROGRESS", files: "src/app/(app)/overview/page.tsx", note: "Trending pools table only (GeckoTerminal)." },
   1:  { s: "IN PROGRESS", files: "src/app/(app)/overview/page.tsx", note: "Ecosystem table only; no scanner logic yet." },

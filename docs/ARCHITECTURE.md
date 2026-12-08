@@ -7,6 +7,15 @@ No existing repository was provided to this session, so there was nothing to ins
 Next.js (App Router) + TypeScript strict, server components for data pages, plain CSS with design tokens (no UI framework dependency), lucide-react reserved for icons. Reasoning: one deployable (Vercel), server-side secrets by default, and typed module boundaries. Core logic in `src/lib` has no framework imports so it can move to a worker or API service later.
 
 ## 3. Layers (current)
+Follows the product architecture diagram: interface -> engines -> shared data infrastructure. Pages, the future public API, webhooks and the Telegram/Discord bots must call engines only, so scores and risk results cannot drift between surfaces.
+
+```
+src/app, src/components        interface (Next.js)
+src/engines/{market,risk}      engines (built); forensics, ai, alerts, media: not started
+src/lib/providers              data infrastructure adapters (Solana RPC, CoinGecko, GeckoTerminal)
+                               social data, database: not started
+```
+
 | Layer | Location | Status |
 |---|---|---|
 | Provider abstraction (`MarketDataProvider`, `PoolDataProvider`) | `src/lib/providers/types.ts` | done |
@@ -14,6 +23,7 @@ Next.js (App Router) + TypeScript strict, server components for data pages, plai
 | Provider health tracking | `src/lib/health.ts` | done, unit-tested |
 | CoinGecko, GeckoTerminal, Solana RPC adapters | `src/lib/providers/*` | written; not yet run against live APIs |
 | Config (server-only env) | `src/lib/env.ts` | done |
+| Engines: `market/overview`, `risk/xray` (pure, evidence-carrying) | `src/engines/*` | done, unit-tested |
 | UI shell, nav, tokens | `src/app`, `src/components`, `src/config` | written; not yet built/run |
 
 ## 4. Missing infrastructure (decisions needed from you)

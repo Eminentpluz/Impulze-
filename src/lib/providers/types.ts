@@ -4,6 +4,8 @@ export interface MarketCoin {
   id: string;
   symbol: string;
   name: string;
+  /** CoinGecko's Solana platform contract address, never inferred from ticker. */
+  solanaMint: string | null;
   rank: number | null;
   priceUsd: number | null;
   marketCapUsd: number | null;
@@ -34,6 +36,8 @@ export interface PoolDataProvider {
   readonly id: string;
   trendingPools(): Promise<Result<PoolSummary[]>>;
   tokenPools(mint: string): Promise<Result<PoolSummary[]>>;
+  /** One paid on-chain API request for up to 30 token mints. */
+  tokenPoolsMulti(mints: string[]): Promise<Result<PoolSummary[]>>;
 }
 
 export type CheckStatus = "pass" | "warn" | "fail" | "unknown";

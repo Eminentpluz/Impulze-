@@ -32,10 +32,7 @@ function json(status: number, body: unknown, requestId: string): Response {
   });
 }
 
-/**
- * Protected ingestion trigger for Vercel Cron or an operator.
- * Never expose the Supabase service-role key to browser code.
- */
+/** Protected ingestion trigger for Vercel Cron or an operator. Never expose service-role credentials to browser code. */
 export async function POST(request: Request): Promise<Response> {
   const requestId = crypto.randomUUID();
   const config = loadConfig();
@@ -55,12 +52,11 @@ export async function POST(request: Request): Promise<Response> {
     const deps: IngestDeps = {
       store: new SupabaseStore(db),
       market: createCoinGecko({ key: config.coingeckoKey, plan: config.coingeckoPlan }),
-      pools: createGeckoTerminal(),
+      pools: createGeckoTerminal({ key: config.coingeckoKey, plan: config.coingeckoPlan }),
       rpc: createSolanaRpc({ url: config.solanaRpcUrl, isPublicDefault: config.solanaRpcIsPublicDefault }),
     };
 
     const recoveredStaleRuns = await recoverStaleRuns(deps.store);
-    // Run sequentially to respect upstream provider rate limits.
     const results = [await syncMarket(deps, 100), await syncPools(deps)];
     const body = { requestId, results, recoveredStaleRuns };
     const parsed = IngestResponse.safeParse(body);
@@ -68,7 +64,14 @@ export async function POST(request: Request): Promise<Response> {
       console.error(JSON.stringify({ level: "error", route: "cron/ingest", requestId, msg: "response validation failed" }));
       return json(500, { error: "Ingestion response validation failed", requestId }, requestId);
     }
-    return json(200, parsed.data, requestId);
+    for (const result of parsed.data.results) {
+      if (result.status !== "success") {
+        console.error(JSON.stringify({ level: result.status === "failed" ? "error" : "warning", route: "cron/ingest", requestId, provider: result.provider, job: result.job, status: result.status, error: result.error ?? null, rowsWritten: result.rowsWritten, rowsSkipped: result.rowsSkipped }));
+      }
+    }
+    const failed = parsed.data.results.some((result) => result.status === "failed");
+    const partial = parsed.data.results.some((result) => result.status === "partial");
+    return json(failed ? 500 : partial ? 207 : 200, parsed.data, requestId);
   } catch (error) {
     console.error(JSON.stringify({
       level: "error",
@@ -80,11 +83,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 }
 
-
-/**
- * Vercel Cron invokes GET requests. Keep the same bearer-secret protection
- * and share the exact ingestion implementation with manual POST triggers.
- */
+/** Vercel Cron invokes GET; the same bearer-secret protection applies to manual triggers. */
 export async function GET(request: Request): Promise<Response> {
   return POST(request);
 }

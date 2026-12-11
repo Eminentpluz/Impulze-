@@ -12,12 +12,14 @@ function parsePools(json: unknown): PoolSummary[] {
     const chg = isRecord(a.price_change_percentage) ? a.price_change_percentage : {};
     const rel = isRecord(p.relationships) ? p.relationships : {};
     const baseId = isRecord(rel.base_token) && isRecord(rel.base_token.data) ? String(rel.base_token.data.id ?? "") : "";
+    const quoteId = isRecord(rel.quote_token) && isRecord(rel.quote_token.data) ? String(rel.quote_token.data.id ?? "") : "";
     const dexId = isRecord(rel.dex) && isRecord(rel.dex.data) ? String(rel.dex.data.id ?? "") : "";
     return {
       address: String(a.address ?? ""),
       name: String(a.name ?? ""),
       dex: dexId || null,
       baseTokenAddress: baseId.startsWith("solana_") ? baseId.slice(7) : null,
+      quoteTokenAddress: quoteId.startsWith("solana_") ? quoteId.slice(7) : null,
       priceUsd: num(a.base_token_price_usd),
       liquidityUsd: num(a.reserve_in_usd),
       volume24hUsd: num(vol.h24),

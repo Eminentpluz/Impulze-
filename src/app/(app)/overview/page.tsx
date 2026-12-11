@@ -18,8 +18,8 @@ function pairsForSymbol(symbol: string, pools: { name: string; liquidityUsd: num
   const normalized = symbol.trim().toUpperCase();
   return pools
     .filter((pool) => {
-      const [base] = pool.name.split("/").map((part) => part.trim().toUpperCase());
-      return base === normalized;
+      const sides = pool.name.split("/").map((part) => part.trim().toUpperCase());
+      return sides.includes(normalized);
     })
     .sort((a, b) => (b.liquidityUsd ?? 0) - (a.liquidityUsd ?? 0))
     .slice(0, 2)

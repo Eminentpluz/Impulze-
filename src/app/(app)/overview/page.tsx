@@ -2,7 +2,7 @@ import { loadConfig } from "../../../lib/env.ts";
 import { createCoinGecko } from "../../../lib/providers/coingecko.ts";
 import { createGeckoTerminal } from "../../../lib/providers/geckoterminal.ts";
 import { usdCompact, usdPrice, pct } from "../../../lib/format.ts";
-import { loadMarketOverview } from "../../../engines/market/overview.ts";
+import { loadMarketOverview, WRAPPED_SOL_MINT } from "../../../engines/market/overview.ts";
 import { Shell, Provenance, ErrorState, Empty } from "../../../components/ui.tsx";
 
 export const dynamic = "force-dynamic";
@@ -51,14 +51,14 @@ export default async function Overview() {
                   </a>
                 ));
                 return (
-                  <tr key={c.id}><td className="num muted">{c.rank ?? "-"}</td><td>{c.name} <span className="muted">{c.symbol}</span></td>
+                  <tr key={c.id}><td className="num muted">{c.rank ?? "-"}</td><td>{c.name} <span className="muted">{c.symbol}</span>{c.solanaMint === WRAPPED_SOL_MINT ? <div className="muted">Pool mapping: WSOL</div> : null}</td>
                     <td className="num">{pairCell}</td>
                     <td className="r num">{usdPrice(c.priceUsd)}</td><td className={`r num ${cls(c.change24hPct)}`}>{pct(c.change24hPct)}</td>
                     <td className="r num">{usdCompact(c.volume24hUsd)}</td><td className="r num">{usdCompact(c.marketCapUsd)}</td></tr>
                 );
               })}</tbody>
             </table></div>
-            <p className="muted">Trading pairs are matched against CoinGecko's Solana contract address and GeckoTerminal's returned base/quote mint addresses. A token with no returned pool may still trade on pools outside the provider's indexed coverage.</p>
+            <p className="muted">Pairs are matched against exact Solana mint addresses. Native SOL is discovered through the canonical WSOL mint; opening its X-Ray inspects wrapped SOL, not a native SOL balance. Tokens with no returned pool may still trade outside provider coverage.</p>
             <Provenance meta={coins.meta} />
             {discoveredPools?.ok ? <Provenance meta={discoveredPools.meta} /> : discoveredPools ? <p className="muted">Pool discovery error: {discoveredPools.error}</p> : null}
           </>

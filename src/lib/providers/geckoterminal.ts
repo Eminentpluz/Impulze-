@@ -30,13 +30,20 @@ function parsePools(json: unknown): PoolSummary[] {
   });
 }
 
-export function createGeckoTerminal(client?: HttpClient): PoolDataProvider {
+function parseIncludedPools(json: unknown): PoolSummary[] {
+  if (!isRecord(json) || !Array.isArray(json.included)) throw new Error("expected included pool resources");
+  return parsePools({ data: json.included.filter((item) => isRecord(item) && item.type === "pool") });
+}
+
+export function createGeckoTerminal(cfg: { key?: string | null; plan?: "demo" | "pro" } = {}, client?: HttpClient): PoolDataProvider {
+  const pro = cfg.plan === "pro" && Boolean(cfg.key);
   const http =
     client ??
     createHttpClient({
       source: "geckoterminal",
-      baseUrl: "https://api.geckoterminal.com/api/v2",
-      minIntervalMs: 2200, // public API ~30 calls/min
+      baseUrl: pro ? "https://pro-api.coingecko.com/api/v3/onchain" : "https://api.geckoterminal.com/api/v2",
+      headers: pro ? { "x-cg-pro-api-key": cfg.key! } : {},
+      minIntervalMs: pro ? 350 : 6500,
       cacheTtlMs: 30_000,
       health: trackerFor("geckoterminal"),
     });
@@ -44,5 +51,21 @@ export function createGeckoTerminal(client?: HttpClient): PoolDataProvider {
     id: "geckoterminal",
     trendingPools: () => http.get("/networks/solana/trending_pools", { validate: parsePools }),
     tokenPools: (mint) => http.get(`/networks/solana/tokens/${assertSolanaAddress(mint)}/pools`, { validate: parsePools }),
+    tokenPoolsMulti(mints) {
+      if (!pro) throw new Error("Bulk token-pool discovery requires the configured CoinGecko Pro on-chain API.");
+      const addresses = [...new Set(mints.map((mint) => assertSolanaAddress(mint)))].slice(0, 30);
+      if (!addresses.length) return http.get("/networks/solana/trending_pools", { validate: parsePools });
+      return http.get(`/networks/solana/tokens/multi/${addresses.join(",")}`, {
+        query: { include: "top_pools" },
+        ttlMs: 30_000,
+        validate: (json) => {
+          const requested = new Set(addresses);
+          return parseIncludedPools(json).filter((pool) =>
+            (pool.baseTokenAddress && requested.has(pool.baseTokenAddress)) ||
+            (pool.quoteTokenAddress && requested.has(pool.quoteTokenAddress))
+          );
+        },
+      });
+    },
   };
 }

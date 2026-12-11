@@ -23,7 +23,7 @@ function pairsForSymbol(symbol: string, pools: { name: string; liquidityUsd: num
     })
     .sort((a, b) => (b.liquidityUsd ?? 0) - (a.liquidityUsd ?? 0))
     .slice(0, 2)
-    .map((pool) => pool.name.replace(/\\s*\\/\\s*/g, "/"));
+    .map((pool) => pool.name.split("/").map((part) => part.trim()).join("/"));
 }
 
 export default async function Overview() {

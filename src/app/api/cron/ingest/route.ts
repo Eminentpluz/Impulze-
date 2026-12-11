@@ -2,14 +2,14 @@ import "server-only";
 
 import { createClient } from "@supabase/supabase-js";
 import { timingSafeEqual } from "node:crypto";
-import { recoverStaleRuns, syncMarket, syncPools } from "@/ingestion/jobs";
-import { SupabaseStore } from "@/ingestion/supabase-store";
-import { loadConfig, hasDatabase } from "@/lib/env";
-import { createCoinGecko } from "@/lib/providers/coingecko";
-import { createGeckoTerminal } from "@/lib/providers/geckoterminal";
-import { createSolanaRpc } from "@/lib/providers/solana-rpc";
+import { recoverStaleRuns, syncMarket, syncPools } from "../../../../ingestion/jobs";
+import { SupabaseStore } from "../../../../ingestion/supabase-store";
+import { loadConfig, hasDatabase } from "../../../../lib/env";
+import { createCoinGecko } from "../../../../lib/providers/coingecko";
+import { createGeckoTerminal } from "../../../../lib/providers/geckoterminal";
+import { createSolanaRpc } from "../../../../lib/providers/solana-rpc";
 import type { IngestDeps } from "@/ingestion/jobs";
-import { IngestResponse } from "@/lib/api/schemas";
+import { IngestResponse } from "../../../../lib/api/schemas";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

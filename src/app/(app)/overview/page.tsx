@@ -9,48 +9,58 @@ export const dynamic = "force-dynamic";
 
 const cfg = loadConfig();
 const coingecko = createCoinGecko({ key: cfg.coingeckoKey, plan: cfg.coingeckoPlan });
-const terminal = createGeckoTerminal();
+const terminal = createGeckoTerminal({ key: cfg.coingeckoKey, plan: cfg.coingeckoPlan });
 const cls = (v: number | null) => (v === null ? "muted" : v >= 0 ? "pos" : "neg");
 
-// Match only pools actually returned by GeckoTerminal's trending-pools feed.
-// The resulting link always uses the mint address reported by that pool.
-function pairsForSymbol(symbol: string, pools: { name: string; liquidityUsd: number | null; baseTokenAddress: string | null; quoteTokenAddress: string | null }[]) {
-  const normalized = symbol.trim().toUpperCase();
+function pairsForMint(mint: string, pools: {
+  address: string;
+  name: string;
+  dex: string | null;
+  liquidityUsd: number | null;
+  volume24hUsd: number | null;
+  baseTokenAddress: string | null;
+  quoteTokenAddress: string | null;
+}[]) {
   return pools
-    .map((pool) => {
-      const sides = pool.name.split("/").map((part) => part.trim().toUpperCase());
-      const index = sides.indexOf(normalized);
-      const mint = index === 0 ? pool.baseTokenAddress : index === 1 ? pool.quoteTokenAddress : null;
-      return { name: pool.name.split("/").map((part) => part.trim()).join("/"), mint, liquidityUsd: pool.liquidityUsd };
-    })
-    .filter((pool) => pool.mint)
+    .filter((pool) => pool.baseTokenAddress === mint || pool.quoteTokenAddress === mint)
     .sort((a, b) => (b.liquidityUsd ?? 0) - (a.liquidityUsd ?? 0))
     .slice(0, 2);
 }
 
 export default async function Overview() {
-  const { coins, pools } = await loadMarketOverview({ market: coingecko, pools: terminal });
+  const { coins, pools, discoveredPools } = await loadMarketOverview({ market: coingecko, pools: terminal });
   const observedPools = pools.ok ? pools.data : [];
+  const verifiedPools = discoveredPools?.ok ? discoveredPools.data : [];
   return (
-    <Shell title="Overview" sub="Live Solana market context from CoinGecko and GeckoTerminal. Select an observed pair to investigate its token risk.">
+    <Shell title="Overview" sub="Live Solana market context from CoinGecko and GeckoTerminal. Select a mint-verified pair to investigate its token risk.">
       <div className="card">
         <h2>Top Solana Markets</h2>
         {!coins.ok ? <ErrorState source="CoinGecko" error={new Error(coins.error)} /> : coins.data.length === 0 ? <Empty>No tokens returned.</Empty> : (
           <>
             <div className="tbl-wrap"><table>
-              <thead><tr><th>#</th><th>Token</th><th>Trending pair · open X-Ray</th><th className="r">Price</th><th className="r">24h</th><th className="r">Volume 24h</th><th className="r">Market cap</th></tr></thead>
+              <thead><tr><th>#</th><th>Token</th><th>Verified trading pair · open X-Ray</th><th className="r">Price</th><th className="r">24h</th><th className="r">Volume 24h</th><th className="r">Market cap</th></tr></thead>
               <tbody>{coins.data.map((c) => {
-                const pairs = pairsForSymbol(c.symbol, observedPools);
+                const pairs = c.solanaMint ? pairsForMint(c.solanaMint, verifiedPools) : [];
+                let pairCell;
+                if (!c.solanaMint) pairCell = <span className="muted">No Solana contract mapping</span>;
+                else if (!discoveredPools?.ok) pairCell = <span className="muted">Pool discovery unavailable</span>;
+                else if (!pairs.length) pairCell = <span className="muted">No pool returned for this mint</span>;
+                else pairCell = pairs.map((p) => (
+                  <a key={p.address} className="pair-link" href={`/xray?mint=${encodeURIComponent(c.solanaMint!)}`}>
+                    {p.name} ↗ <span className="muted">{p.dex ?? "DEX"} · {usdCompact(p.liquidityUsd)} liq</span>
+                  </a>
+                ));
                 return (
                   <tr key={c.id}><td className="num muted">{c.rank ?? "-"}</td><td>{c.name} <span className="muted">{c.symbol}</span></td>
-                    <td className="num">{pairs.length ? pairs.map((p) => <a key={p.mint} className="pair-link" href={`/xray?mint=${encodeURIComponent(p.mint!)}`}>{p.name} ↗</a>) : <span className="muted">Not in trending sample</span>}</td>
+                    <td className="num">{pairCell}</td>
                     <td className="r num">{usdPrice(c.priceUsd)}</td><td className={`r num ${cls(c.change24hPct)}`}>{pct(c.change24hPct)}</td>
                     <td className="r num">{usdCompact(c.volume24hUsd)}</td><td className="r num">{usdCompact(c.marketCapUsd)}</td></tr>
                 );
               })}</tbody>
             </table></div>
-            <p className="muted">Pair links are based on ticker matches in GeckoTerminal's current trending-pool sample, not a complete list of every Solana market. A missing pair here does not mean the token has no live market. Always verify the mint shown in X-Ray.</p>
+            <p className="muted">Trading pairs are matched against CoinGecko's Solana contract address and GeckoTerminal's returned base/quote mint addresses. A token with no returned pool may still trade on pools outside the provider's indexed coverage.</p>
             <Provenance meta={coins.meta} />
+            {discoveredPools?.ok ? <Provenance meta={discoveredPools.meta} /> : discoveredPools ? <p className="muted">Pool discovery error: {discoveredPools.error}</p> : null}
           </>
         )}
       </div>
@@ -60,9 +70,10 @@ export default async function Overview() {
           <>
             <div className="tbl-wrap"><table>
               <thead><tr><th>Pair · open X-Ray</th><th>DEX</th><th className="r">Liquidity</th><th className="r">Volume 24h</th><th className="r">24h</th></tr></thead>
-              <tbody>{pools.data.map((p) => (
+              <tbody>{observedPools.map((p) => (
                 <tr key={p.address}><td>{p.baseTokenAddress ? <a className="pair-link" href={`/xray?mint=${encodeURIComponent(p.baseTokenAddress)}`}>{p.name} ↗</a> : p.name}</td><td className="muted">{p.dex ?? "-"}</td><td className="r num">{usdCompact(p.liquidityUsd)}</td>
-                  <td className="r num">{usdCompact(p.volume24hUsd)}</td><td className={`r num ${cls(p.change24hPct)}`}>{pct(p.change24hPct)}</td></tr>))}</tbody>
+                  <td className="r num">{usdCompact(p.volume24hUsd)}</td><td className={`r num ${cls(p.change24hPct)}`}>{pct(p.change24hPct)}</td></tr>))}
+              </tbody>
             </table></div>
             <Provenance meta={pools.meta} />
           </>

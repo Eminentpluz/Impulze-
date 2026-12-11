@@ -8,7 +8,7 @@ import { loadConfig, hasDatabase } from "../../../../lib/env";
 import { createCoinGecko } from "../../../../lib/providers/coingecko";
 import { createGeckoTerminal } from "../../../../lib/providers/geckoterminal";
 import { createSolanaRpc } from "../../../../lib/providers/solana-rpc";
-import type { IngestDeps } from "@/ingestion/jobs";
+import type { IngestDeps } from "../../../../ingestion/jobs";
 import { IngestResponse } from "../../../../lib/api/schemas";
 
 export const runtime = "nodejs";

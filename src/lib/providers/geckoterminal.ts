@@ -54,7 +54,7 @@ export function createGeckoTerminal(cfg: { key?: string | null; plan?: "demo" | 
     tokenPoolsMulti(mints) {
       if (!pro) throw new Error("Bulk token-pool discovery requires the configured CoinGecko Pro on-chain API.");
       const addresses = [...new Set(mints.map((mint) => assertSolanaAddress(mint)))].slice(0, 30);
-      if (!addresses.length) return http.get("/networks/solana/trending_pools", { validate: parsePools });
+      if (!addresses.length) throw new Error("At least one valid Solana mint is required for bulk pool discovery.");
       return http.get(`/networks/solana/tokens/multi/${addresses.join(",")}`, {
         query: { include: "top_pools" },
         ttlMs: 30_000,

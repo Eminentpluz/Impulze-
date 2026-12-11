@@ -16,6 +16,7 @@ export interface PoolSummary {
   name: string;
   dex: string | null;
   baseTokenAddress: string | null;
+  quoteTokenAddress: string | null;
   priceUsd: number | null;
   liquidityUsd: number | null;
   volume24hUsd: number | null;

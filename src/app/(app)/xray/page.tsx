@@ -30,9 +30,9 @@ export default async function XRay({ searchParams }: { searchParams: Promise<{ m
       ]);
       const largest = largestResult.status === "fulfilled" ? largestResult.value : null;
       const pools = poolsResult.status === "fulfilled" ? poolsResult.value : null;
-      const totalSupply = Number(d.supplyRaw);
-      const top10Raw = largest?.data.slice(0, 10).reduce((sum, item) => sum + Number(item.amountRaw), 0) ?? null;
-      const top10Pct = top10Raw !== null && Number.isFinite(totalSupply) && totalSupply > 0 ? (top10Raw / totalSupply) * 100 : null;
+      const totalSupply = /^\\d+$/.test(d.supplyRaw) ? BigInt(d.supplyRaw) : 0n;
+      const top10Raw = largest?.data.slice(0, 10).reduce((sum, item) => /^\\d+$/.test(item.amountRaw) ? sum + BigInt(item.amountRaw) : sum, 0n) ?? null;
+      const top10Pct = top10Raw !== null && totalSupply > 0n ? Number((top10Raw * 10000n) / totalSupply) / 100 : null;
       const totalLiquidity = pools?.data.reduce((sum, pool) => sum + (pool.liquidityUsd ?? 0), 0) ?? null;
       const poolCount = pools?.data.length ?? null;
       const oldestPool = pools?.data.map(p => p.createdAt ? Date.parse(p.createdAt) : NaN).filter(Number.isFinite).sort((a,b)=>a-b)[0] ?? null;

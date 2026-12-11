@@ -3,8 +3,6 @@ import { trackerFor } from "../health.ts";
 import { assertSolanaAddress, isRecord, num } from "../validate.ts";
 import type { MarketCoin, MarketDataProvider } from "./types.ts";
 
-type CoinPlatformRow = { id: string; platforms: Record<string, unknown> };
-
 function parseCoinPlatforms(json: unknown): Map<string, string> {
   if (!Array.isArray(json)) throw new Error("expected CoinGecko coin list array");
   const result = new Map<string, string>();

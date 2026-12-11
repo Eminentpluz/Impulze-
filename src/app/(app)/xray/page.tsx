@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { loadConfig } from "../../../lib/env.ts";
 import { createSolanaRpc } from "../../../lib/providers/solana-rpc.ts";
 import { createGeckoTerminal } from "../../../lib/providers/geckoterminal.ts";
+import { WRAPPED_SOL_MINT } from "../../../engines/market/overview.ts";
 import { runTokenXRay } from "../../../engines/risk/xray.ts";
 import { Shell, Provenance, ErrorState } from "../../../components/ui.tsx";
 
@@ -9,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 const cfg = loadConfig();
 const rpc = createSolanaRpc({ url: cfg.solanaRpcUrl, isPublicDefault: cfg.solanaRpcIsPublicDefault });
-const poolsProvider = createGeckoTerminal();
+const poolsProvider = createGeckoTerminal({ key: cfg.coingeckoKey, plan: cfg.coingeckoPlan });
 const tone = { pass: "ok", warn: "mid", fail: "bad", unknown: "" } as const;
 const money = (v: number | null) => v === null ? "Unavailable" : v >= 1_000_000 ? `$${(v / 1_000_000).toFixed(2)}M` : v >= 1_000 ? `$${(v / 1_000).toFixed(1)}K` : `$${v.toFixed(2)}`;
 
@@ -49,6 +50,7 @@ export default async function XRay({ searchParams }: { searchParams: Promise<{ m
       const overall = warningCount > 0 ? "Risk signals found" : unknownCount > 0 ? "Incomplete assessment" : "No flagged checks";
       body = (
         <>
+          {mint === WRAPPED_SOL_MINT ? <div className="banner"><strong>Wrapped SOL (WSOL).</strong> This is the canonical WSOL SPL mint. X-Ray checks this wrapped-token account and its pools, not a native SOL wallet balance.</div> : null}
           <div className="card">
             <h2>Token overview</h2>
             <p className="mono" style={{ wordBreak: "break-all", margin: 0 }}>{d.mint}</p>

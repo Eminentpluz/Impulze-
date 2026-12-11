@@ -79,3 +79,12 @@ export async function POST(request: Request): Promise<Response> {
     return json(500, { error: "Ingestion failed before jobs completed", requestId }, requestId);
   }
 }
+
+
+/**
+ * Vercel Cron invokes GET requests. Keep the same bearer-secret protection
+ * and share the exact ingestion implementation with manual POST triggers.
+ */
+export async function GET(request: Request): Promise<Response> {
+  return POST(request);
+}

@@ -1,0 +1,81 @@
+import "server-only";
+
+import { createClient } from "@supabase/supabase-js";
+import { timingSafeEqual } from "node:crypto";
+import { recoverStaleRuns, syncMarket, syncPools } from "@/ingestion/jobs";
+import { SupabaseStore } from "@/ingestion/supabase-store";
+import { loadConfig, hasDatabase } from "@/lib/env";
+import { createCoinGecko } from "@/lib/providers/coingecko";
+import { createGeckoTerminal } from "@/lib/providers/geckoterminal";
+import { createSolanaRpc } from "@/lib/providers/solana-rpc";
+import type { IngestDeps } from "@/ingestion/jobs";
+import { IngestResponse } from "@/lib/api/schemas";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+function authorized(header: string | null, secret: string): boolean {
+  if (!header?.startsWith("Bearer ")) return false;
+  const supplied = Buffer.from(header.slice(7));
+  const expected = Buffer.from(secret);
+  return supplied.length === expected.length && timingSafeEqual(supplied, expected);
+}
+
+function json(status: number, body: unknown, requestId: string): Response {
+  return Response.json(body, {
+    status,
+    headers: {
+      "cache-control": "no-store",
+      "x-request-id": requestId,
+      "x-content-type-options": "nosniff",
+    },
+  });
+}
+
+/**
+ * Protected ingestion trigger for Vercel Cron or an operator.
+ * Never expose the Supabase service-role key to browser code.
+ */
+export async function POST(request: Request): Promise<Response> {
+  const requestId = crypto.randomUUID();
+  const config = loadConfig();
+
+  if (!config.cronSecret || !hasDatabase(config) || !config.supabaseUrl || !config.supabaseServiceRoleKey) {
+    return json(503, { error: "Ingestion is not configured. Set the server-side Supabase and CRON secrets." }, requestId);
+  }
+
+  if (!authorized(request.headers.get("authorization"), config.cronSecret)) {
+    return json(401, { error: "Unauthorized" }, requestId);
+  }
+
+  try {
+    const db = createClient(config.supabaseUrl, config.supabaseServiceRoleKey, {
+      auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+    });
+    const deps: IngestDeps = {
+      store: new SupabaseStore(db),
+      market: createCoinGecko({ key: config.coingeckoKey, plan: config.coingeckoPlan }),
+      pools: createGeckoTerminal(),
+      rpc: createSolanaRpc({ url: config.solanaRpcUrl, isPublicDefault: config.solanaRpcIsPublicDefault }),
+    };
+
+    const recoveredStaleRuns = await recoverStaleRuns(deps.store);
+    // Run sequentially to respect upstream provider rate limits.
+    const results = [await syncMarket(deps, 100), await syncPools(deps)];
+    const body = { requestId, results, recoveredStaleRuns };
+    const parsed = IngestResponse.safeParse(body);
+    if (!parsed.success) {
+      console.error(JSON.stringify({ level: "error", route: "cron/ingest", requestId, msg: "response validation failed" }));
+      return json(500, { error: "Ingestion response validation failed", requestId }, requestId);
+    }
+    return json(200, parsed.data, requestId);
+  } catch (error) {
+    console.error(JSON.stringify({
+      level: "error",
+      route: "cron/ingest",
+      requestId,
+      msg: error instanceof Error ? error.message : "unknown error",
+    }));
+    return json(500, { error: "Ingestion failed before jobs completed", requestId }, requestId);
+  }
+}

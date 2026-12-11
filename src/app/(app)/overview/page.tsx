@@ -12,7 +12,8 @@ const coingecko = createCoinGecko({ key: cfg.coingeckoKey, plan: cfg.coingeckoPl
 const terminal = createGeckoTerminal();
 const cls = (v: number | null) => (v === null ? "muted" : v >= 0 ? "pos" : "neg");
 
-// Resolve the mint from the exact side of the observed pool pair.
+// Match only pools actually returned by GeckoTerminal's trending-pools feed.
+// The resulting link always uses the mint address reported by that pool.
 function pairsForSymbol(symbol: string, pools: { name: string; liquidityUsd: number | null; baseTokenAddress: string | null; quoteTokenAddress: string | null }[]) {
   const normalized = symbol.trim().toUpperCase();
   return pools
@@ -37,17 +38,18 @@ export default async function Overview() {
         {!coins.ok ? <ErrorState source="CoinGecko" error={new Error(coins.error)} /> : coins.data.length === 0 ? <Empty>No tokens returned.</Empty> : (
           <>
             <div className="tbl-wrap"><table>
-              <thead><tr><th>#</th><th>Token</th><th>Trading pair · open X-Ray</th><th className="r">Price</th><th className="r">24h</th><th className="r">Volume 24h</th><th className="r">Market cap</th></tr></thead>
+              <thead><tr><th>#</th><th>Token</th><th>Trending pair · open X-Ray</th><th className="r">Price</th><th className="r">24h</th><th className="r">Volume 24h</th><th className="r">Market cap</th></tr></thead>
               <tbody>{coins.data.map((c) => {
                 const pairs = pairsForSymbol(c.symbol, observedPools);
                 return (
                   <tr key={c.id}><td className="num muted">{c.rank ?? "-"}</td><td>{c.name} <span className="muted">{c.symbol}</span></td>
-                    <td className="num">{pairs.length ? pairs.map((p) => <a key={p.mint} className="pair-link" href={`/xray?mint=${encodeURIComponent(p.mint!)}`}>{p.name} ↗</a>) : <span className="muted">No matched live pair</span>}</td>
+                    <td className="num">{pairs.length ? pairs.map((p) => <a key={p.mint} className="pair-link" href={`/xray?mint=${encodeURIComponent(p.mint!)}`}>{p.name} ↗</a>) : <span className="muted">Not in trending sample</span>}</td>
                     <td className="r num">{usdPrice(c.priceUsd)}</td><td className={`r num ${cls(c.change24hPct)}`}>{pct(c.change24hPct)}</td>
                     <td className="r num">{usdCompact(c.volume24hUsd)}</td><td className="r num">{usdCompact(c.marketCapUsd)}</td></tr>
                 );
               })}</tbody>
             </table></div>
+            <p className="muted">Pair links are based on ticker matches in GeckoTerminal's current trending-pool sample, not a complete list of every Solana market. A missing pair here does not mean the token has no live market. Always verify the mint shown in X-Ray.</p>
             <Provenance meta={coins.meta} />
           </>
         )}

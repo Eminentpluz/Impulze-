@@ -57,3 +57,6 @@ input:focus, button:focus-visible, a:focus-visible { outline: 2px solid var(--vi
   .hero h1 { font-size: 32px; }
   input[type=text] { min-width: 0; }
 }
+
+.pair-link { display: inline-flex; color: var(--violet-2); text-decoration: underline; text-decoration-color: #59418c; text-underline-offset: 3px; margin-right: 10px; white-space: nowrap; }
+.pair-link:hover { color: var(--text); text-decoration-color: var(--violet-2); }

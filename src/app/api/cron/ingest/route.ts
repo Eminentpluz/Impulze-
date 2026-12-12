@@ -14,13 +14,6 @@ import { verifyCronAuth } from "../../../../lib/cron-auth";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-function authorized(header: string | null, secret: string): boolean {
-  if (!header?.startsWith("Bearer ")) return false;
-  const supplied = Buffer.from(header.slice(7));
-  const expected = Buffer.from(secret);
-  return supplied.length === expected.length && timingSafeEqual(supplied, expected);
-}
-
 function json(status: number, body: unknown, requestId: string): Response {
   return Response.json(body, {
     status,

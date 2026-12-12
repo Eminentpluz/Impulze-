@@ -40,7 +40,7 @@ export function metricValue(metric: Metric, m: MarketInput): number | null {
   return null; // holdings / transfers / connections come from their own datasets, never from market rows
 }
 
-export const bubbleId = (m: MarketInput) => m.mint ?? m.poolAddress ?? `${m.source}:${m.symbol}`;
+export const bubbleId = (m: MarketInput) => m.poolAddress ?? m.mint ?? `${m.source}:${m.symbol}`;
 
 /**
  * Turns market rows into sized, coloured bubbles for a market metric.

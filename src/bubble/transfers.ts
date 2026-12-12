@@ -3,7 +3,7 @@ import { z } from "zod";
 const Addr = z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/);
 export const TransferSchema = z.object({
   signature: z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{60,90}$/),
-  index: z.number().int().min(0).default(0),
+  index: z.number().int().min(0),
   slot: z.number().int().nonnegative(),
   blockTime: z.number().int().positive(), // unix seconds
   mint: Addr, from: Addr, to: Addr,

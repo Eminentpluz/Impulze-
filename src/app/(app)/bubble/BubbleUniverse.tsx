@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { MarketInput, Metric } from "../../../bubble/types.ts";
 import { METRICS } from "../../../bubble/types.ts";
 import { applyFilters, NO_FILTERS, type Filters } from "../../../bubble/filters.ts";
@@ -10,6 +11,7 @@ const W=920,H=510;
 const money=(n:number|null)=>n===null||!Number.isFinite(n)?"—":new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",notation:"compact",maximumFractionDigits:2}).format(n);
 const labels:Record<Metric,string>={volume:"24h volume",liquidity:"Liquidity",holdings:"Holdings",transfers:"Transfers",connections:"Wallet connections"};
 export default function BubbleUniverse({markets,fetchedAt,stale,error}:Props){
+ const router=useRouter();
  const [metric,setMetric]=useState<Metric>("volume"),[filters,setFilters]=useState<Filters>({...NO_FILTERS}),[selected,setSelected]=useState<string|null>(null);
  const dexes=useMemo(()=>Array.from(new Set(markets.map(m=>m.dex).filter((x):x is string=>!!x))).sort(),[markets]);
  const filtered=useMemo(()=>applyFilters(markets,filters),[markets,filters]);
@@ -30,7 +32,7 @@ export default function BubbleUniverse({markets,fetchedAt,stale,error}:Props){
   <div className="bu-stats"><div><span>Visible pools</span><strong>{built.bubbles.length}</strong></div><div><span>Observed pools</span><strong>{markets.length}</strong></div><div><span>Visible liquidity</span><strong>{money(filtered.rows.reduce((s,m)=>s+(m.liquidityUsd??0),0))}</strong></div><div><span>Visible 24h volume</span><strong>{money(filtered.rows.reduce((s,m)=>s+(m.volume24hUsd??0),0))}</strong></div></div>
   {error&&<div className="banner err" role="alert">{error}</div>}
   {unavailable?<div className="bu-unavailable"><strong>{labels[metric]} · unavailable</strong><p>{unavailable}</p><small>No placeholder bubbles or estimated wallet data are displayed.</small></div>:
-   <section className="bu-map-card"><div className="bu-map-head"><div><h2>Bubble Universe</h2><p>Each circle represents an observed Solana DEX pool. Size and violet intensity represent {labels[metric].toLowerCase()}.</p></div><span className="pill ok">Live provider data</span></div>
+   <section className="bu-map-card"><div className="bu-map-head"><div><h2>Bubble Universe</h2><p>Each circle represents an observed Solana DEX pool. Size and violet intensity represent {labels[metric].toLowerCase()}.</p></div><div className="row"><span className="pill ok">Live provider data</span><button className="bu-reset" onClick={()=>router.refresh()}>Refresh data ↻</button></div></div>
     {built.bubbles.length===0?<div className="bu-empty">No pools match these filters or no usable {labels[metric].toLowerCase()} values were returned.</div>:
      <div className="bu-svg-wrap"><svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Solana pool bubbles sized by ${labels[metric]}`}>
       {placed.map(p=>{const b=byId.get(p.id);if(!b)return null;const mode=labelMode(p.r);return <g key={p.id} className="bu-bubble" role="button" tabIndex={0} aria-label={`${b.input.name}, ${money(b.value)}`} onClick={()=>setSelected(b.id)} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setSelected(b.id)}}}>

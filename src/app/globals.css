@@ -51,7 +51,8 @@ input:focus, button:focus-visible, a:focus-visible { outline: 2px solid var(--vi
   .shell { grid-template-columns: 1fr; }
   .side { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--border); padding: 12px; }
   .side .group { display: none; }
-  .side .group.always { display: block; }
+  .side .group.always, .side .group:has(a[href="/bubble"]) { display: block; }
+  .side .group:has(a[href="/bubble"]) h4 { display: none; }
   .main { padding: 20px 16px 48px; }
   .grid3 { grid-template-columns: 1fr; }
   .hero h1 { font-size: 32px; }

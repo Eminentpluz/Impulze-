@@ -1,0 +1,121 @@
+name: Phone-ready source bundle
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/wire-intelligence-modules
+    paths:
+      - "**"
+      - "!*.zip"
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.18"
+          cache: npm
+
+      - name: Install dependencies
+        id: install
+        continue-on-error: true
+        run: npm install
+
+      - name: Run tests
+        id: tests
+        if: steps.install.outcome == 'success'
+        continue-on-error: true
+        run: npm test
+
+      - name: TypeScript check
+        id: typecheck
+        if: steps.install.outcome == 'success'
+        continue-on-error: true
+        run: npm run typecheck
+
+      - name: Production build
+        id: build
+        if: steps.install.outcome == 'success'
+        continue-on-error: true
+        env:
+          COINGECKO_PLAN: demo
+          SOLANA_RPC_URL: https://api.mainnet-beta.solana.com
+        run: npm run build
+
+      - name: Write verification report
+        if: always()
+        env:
+          INSTALL: ${{ steps.install.outcome }}
+          TESTS: ${{ steps.tests.outcome }}
+          TYPECHECK: ${{ steps.typecheck.outcome }}
+          BUILD: ${{ steps.build.outcome }}
+          SHA: ${{ github.sha }}
+        run: |
+          mkdir -p release
+          {
+            echo "# Impulze build verification"
+            echo
+            echo "- Commit: `$SHA`"
+            echo "- Dependency install: $INSTALL"
+            echo "- Tests: $TESTS"
+            echo "- TypeScript: $TYPECHECK"
+            echo "- Production build: $BUILD"
+            echo
+            echo "A skipped step means an earlier dependency step failed. A successful build does not prove live provider credentials or external services are configured."
+          } > release/TEST-REPORT.md
+
+      - name: Assemble phone-ready ZIP
+        if: always()
+        run: |
+          mkdir -p release
+          cp README.md release/README.md
+          cp docs/FEATURES.md release/FEATURE-VERIFICATION.md
+          cat > release/PROVIDER-DEPENDENCIES.md <<'EOF'
+          # Provider dependencies
+
+          - CoinGecko: set server-side COINGECKO_API_KEY and COINGECKO_PLAN.
+          - GeckoTerminal: public API integration; rate limits and upstream availability apply.
+          - Solana mainnet RPC: set server-side SOLANA_RPC_URL to a dedicated mainnet provider for production-grade usage.
+          - Historical token transfers, wallet attribution, and complete holder histories require a suitable indexing provider. Basic Solana RPC does not provide a complete historical index.
+          - Never commit .env or secret values. Copy .env.example to .env.local and add secrets locally.
+          EOF
+          mkdir -p release/project
+          rsync -a ./ release/project/ \
+            --exclude='.git' \
+            --exclude='node_modules' \
+            --exclude='.next' \
+            --exclude='.vercel' \
+            --exclude='coverage' \
+            --exclude='release' \
+            --exclude='.env' \
+            --exclude='.env.*' \
+            --exclude='!.env.example' \
+            --exclude='*.log'
+          cp .env.example release/project/.env.example
+          cd release
+          zip -qr ../impulze-complete-source.zip project README.md FEATURE-VERIFICATION.md PROVIDER-DEPENDENCIES.md TEST-REPORT.md
+          cd ..
+          unzip -t impulze-complete-source.zip
+
+      - name: Upload phone-ready files
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: impulze-phone-ready-source
+          path: |
+            impulze-complete-source.zip
+            release/README.md
+            release/FEATURE-VERIFICATION.md
+            release/PROVIDER-DEPENDENCIES.md
+            release/TEST-REPORT.md
+          if-no-files-found: error
+          retention-days: 30

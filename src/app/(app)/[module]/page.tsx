@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { createClient } from "@supabase/supabase-js";
 import { loadConfig } from "../../../lib/env.ts";
 import { createCoinGecko } from "../../../lib/providers/coingecko.ts";
 import { createGeckoTerminal } from "../../../lib/providers/geckoterminal.ts";
 import { getMarketOverview } from "../../../engines/market/service.ts";
+import { SupabaseStore } from "../../../ingestion/supabase-store.ts";
 import { Shell } from "../../../components/ui.tsx";
 
 export const dynamic = "force-dynamic";
@@ -46,10 +48,13 @@ export default async function IntelligenceModule({ params }: { params: Promise<{
   if (!config) return <Shell title="Module not found" sub="Choose a module from the navigation."><p className="muted">This route is not registered as an Impulze module.</p><Link className="pair-link" href="/overview">Return to Overview</Link></Shell>;
   const env = loadConfig();
   let market: Awaited<ReturnType<typeof getMarketOverview>> | null = null;
+  const store = env.supabaseUrl && env.supabaseServiceRoleKey
+    ? new SupabaseStore(createClient(env.supabaseUrl, env.supabaseServiceRoleKey, { auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false } }))
+    : null;
   let loadError: string | null = null;
   try {
     market = await getMarketOverview({
-      store: null,
+      store,
       market: createCoinGecko({ key: env.coingeckoKey, plan: env.coingeckoPlan }),
       pools: createGeckoTerminal({ key: env.coingeckoKey, plan: env.coingeckoPlan }),
     }, 50);

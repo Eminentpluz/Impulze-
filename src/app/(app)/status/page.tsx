@@ -13,7 +13,7 @@ export default function Status() {
   const seen = new Map(allHealth().map((h) => [h.source, h]));
   return (
     <Shell title="Data Health" sub="Observed health of each data provider since this server started. Health is measured from real requests, not assumed.">
-      {cfg.solanaRpcIsPublicDefault && <div className="banner">Using the public Solana RPC. It is heavily rate limited and not suitable for production; set SOLANA_RPC_URL to a dedicated provider.</div>}
+      {cfg.solanaRpcIsPublicDefault && <div className="banner">Using community Solana mainnet RPC endpoints with automatic failover. This avoids a single endpoint outage, but shared endpoints can still rate-limit heavy use; a dedicated RPC is optional for higher-volume production traffic.</div>}
       {!cfg.coingeckoKey && <div className="banner">No CoinGecko API key configured; the unauthenticated tier has stricter limits.</div>}
       <div className="card tbl-wrap"><table>
         <thead><tr><th>Provider</th><th>Status</th><th className="r">OK</th><th className="r">Failed</th><th className="r">Avg latency</th><th>Last success</th><th>Last error</th></tr></thead>

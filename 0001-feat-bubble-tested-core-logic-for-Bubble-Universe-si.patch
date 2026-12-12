@@ -1,0 +1,629 @@
+From 1ad7902a8af48b5de48ae247d5bb42891a31d0c4 Mon Sep 17 00:00:00 2001
+From: Eminent <eminent@users.noreply.github.com>
+Date: Sat, 12 Dec 2026 15:39:11 +0000
+Subject: [PATCH] feat(bubble): tested core logic for Bubble Universe (sizing,
+ colour, filters, concentration, transfers, connections, packing, RPC
+ fallback)
+
+---
+ src/bubble/availability.ts  |  18 +++
+ src/bubble/concentration.ts |  42 +++++++
+ src/bubble/filters.ts       |  46 ++++++++
+ src/bubble/metrics.ts       |  73 ++++++++++++
+ src/bubble/pack.ts          |  26 +++++
+ src/bubble/rpc-fallback.ts  |  25 +++++
+ src/bubble/transfers.ts     |  71 ++++++++++++
+ src/bubble/types.ts         |  27 +++++
+ test/bubble.test.ts         | 216 ++++++++++++++++++++++++++++++++++++
+ 9 files changed, 544 insertions(+)
+ create mode 100644 src/bubble/availability.ts
+ create mode 100644 src/bubble/concentration.ts
+ create mode 100644 src/bubble/filters.ts
+ create mode 100644 src/bubble/metrics.ts
+ create mode 100644 src/bubble/pack.ts
+ create mode 100644 src/bubble/rpc-fallback.ts
+ create mode 100644 src/bubble/transfers.ts
+ create mode 100644 src/bubble/types.ts
+ create mode 100644 test/bubble.test.ts
+
+diff --git a/src/bubble/availability.ts b/src/bubble/availability.ts
+new file mode 100644
+index 0000000..e97e2e9
+--- /dev/null
++++ b/src/bubble/availability.ts
+@@ -0,0 +1,18 @@
++import type { Metric } from "./types.ts";
++
++export interface Capabilities { market: boolean; holdings: boolean; indexer: boolean }
++export type Availability = { status: "available" } | { status: "unavailable"; reason: string };
++
++/** The UI must render the `reason` instead of any bubbles when a metric is unavailable. */
++export function metricAvailability(metric: Metric, caps: Capabilities): Availability {
++  switch (metric) {
++    case "volume": case "liquidity":
++      return caps.market ? { status: "available" } : { status: "unavailable", reason: "Market data providers are unavailable right now." };
++    case "holdings":
++      return caps.holdings ? { status: "available" } : { status: "unavailable", reason: "Solana RPC could not return token account data for this token." };
++    case "transfers":
++      return caps.indexer ? { status: "available" } : { status: "unavailable", reason: "Transfer history needs an indexed Solana data provider. None is configured; basic RPC has no complete transfer index." };
++    case "connections":
++      return caps.indexer ? { status: "available" } : { status: "unavailable", reason: "Wallet connections are built only from indexed transactions. No indexed provider is configured, so none are shown." };
++  }
++}
+diff --git a/src/bubble/concentration.ts b/src/bubble/concentration.ts
+new file mode 100644
+index 0000000..b1cea62
+--- /dev/null
++++ b/src/bubble/concentration.ts
+@@ -0,0 +1,42 @@
++/**
++ * Holder concentration from RPC getTokenLargestAccounts + token supply.
++ * IMPORTANT: these are TOKEN ACCOUNTS, not unique owner wallets. One wallet can own several accounts, and
++ * exchange/pool/program accounts can be among the largest. Shares are of total supply, exact integer maths.
++ */
++export interface RawTokenAccount { address: string; amount: string }
++export interface HolderEntry { address: string; amountRaw: string; sharePct: number }
++export interface ConcentrationReport {
++  accounts: HolderEntry[];
++  top1Pct: number; top5Pct: number; top10Pct: number; top20Pct: number;
++  coveredAccounts: number;
++  accountsAreNotOwners: true;
++  note: string;
++}
++export type ConcentrationResult = { ok: true; report: ConcentrationReport } | { ok: false; error: "invalid_supply" | "invalid_account" | "inconsistent_totals" | "no_accounts" };
++
++const DIGITS = /^\d+$/;
++const pct = (part: bigint, whole: bigint) => Number((part * 1_000_000n) / whole) / 10_000; // percent, 4 decimals, no float drift
++
++export function computeConcentration(rows: RawTokenAccount[], supplyRaw: string): ConcentrationResult {
++  if (!DIGITS.test(supplyRaw) || BigInt(supplyRaw) === 0n) return { ok: false, error: "invalid_supply" };
++  if (!rows.length) return { ok: false, error: "no_accounts" };
++  const supply = BigInt(supplyRaw);
++  const parsed: { address: string; amount: bigint }[] = [];
++  for (const r of rows) {
++    if (typeof r.address !== "string" || !r.address || typeof r.amount !== "string" || !DIGITS.test(r.amount)) return { ok: false, error: "invalid_account" };
++    parsed.push({ address: r.address, amount: BigInt(r.amount) });
++  }
++  parsed.sort((a, b) => (a.amount === b.amount ? 0 : a.amount > b.amount ? -1 : 1));
++  const total = parsed.reduce((s, p) => s + p.amount, 0n);
++  if (total > supply) return { ok: false, error: "inconsistent_totals" }; // accounts cannot hold more than supply
++  const topSum = (n: number) => pct(parsed.slice(0, n).reduce((s, p) => s + p.amount, 0n), supply);
++  return {
++    ok: true,
++    report: {
++      accounts: parsed.map((p) => ({ address: p.address, amountRaw: p.amount.toString(), sharePct: pct(p.amount, supply) })),
++      top1Pct: topSum(1), top5Pct: topSum(5), top10Pct: topSum(10), top20Pct: topSum(20),
++      coveredAccounts: parsed.length, accountsAreNotOwners: true,
++      note: "Token accounts, not unique wallets. Pool, exchange and program accounts may appear. RPC returns at most the 20 largest accounts.",
++    },
++  };
++}
+diff --git a/src/bubble/filters.ts b/src/bubble/filters.ts
+new file mode 100644
+index 0000000..75eb38f
+--- /dev/null
++++ b/src/bubble/filters.ts
+@@ -0,0 +1,46 @@
++import type { MarketInput } from "./types.ts";
++
++export interface Filters {
++  query: string;
++  dex: string | null;
++  minLiquidityUsd: number | null;
++  minVolumeUsd: number | null;
++  momentum: "all" | "positive" | "negative";
++}
++export const NO_FILTERS: Filters = { query: "", dex: null, minLiquidityUsd: null, minVolumeUsd: null, momentum: "all" };
++
++/** Symbol/name: case-insensitive substring. Mint: exact, or a prefix of at least 6 characters (case-sensitive; base58 is). */
++export function matchesQuery(m: MarketInput, raw: string): boolean {
++  const q = raw.trim();
++  if (!q) return true;
++  const lower = q.toLowerCase();
++  if (m.symbol.toLowerCase().includes(lower) || m.name.toLowerCase().includes(lower)) return true;
++  if (m.mint && (m.mint === q || (q.length >= 6 && m.mint.startsWith(q)))) return true;
++  return false;
++}
++
++/**
++ * Unknown (null) values never pass an active numeric/momentum filter: "unknown" is not "big enough".
++ * Returns how many rows were dropped for lacking the filtered field so the UI can say so.
++ */
++export function applyFilters(rows: MarketInput[], f: Filters): { rows: MarketInput[]; droppedUnknown: number } {
++  let droppedUnknown = 0;
++  const out = rows.filter((m) => {
++    if (!matchesQuery(m, f.query)) return false;
++    if (f.dex !== null && m.dex !== f.dex) return false;
++    if (f.minLiquidityUsd !== null) {
++      if (m.liquidityUsd === null) { droppedUnknown++; return false; }
++      if (m.liquidityUsd < f.minLiquidityUsd) return false;
++    }
++    if (f.minVolumeUsd !== null) {
++      if (m.volume24hUsd === null) { droppedUnknown++; return false; }
++      if (m.volume24hUsd < f.minVolumeUsd) return false;
++    }
++    if (f.momentum !== "all") {
++      if (m.change24hPct === null) { droppedUnknown++; return false; }
++      if (f.momentum === "positive" ? !(m.change24hPct > 0) : !(m.change24hPct < 0)) return false;
++    }
++    return true;
++  });
++  return { rows: out, droppedUnknown };
++}
+diff --git a/src/bubble/metrics.ts b/src/bubble/metrics.ts
+new file mode 100644
+index 0000000..4562e6f
+--- /dev/null
++++ b/src/bubble/metrics.ts
+@@ -0,0 +1,73 @@
++import type { Bubble, Exclusion, MarketInput, Metric } from "./types.ts";
++
++export interface RadiusRange { minR: number; maxR: number }
++const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
++
++/** Log-normalised position of v in [min,max]. Market values span orders of magnitude, so linear scaling would hide most tokens. */
++export function intensity(v: number, min: number, max: number): number {
++  if (!(v > 0) || !(min > 0) || !(max >= min)) return 0;
++  if (max === min) return 0.5;
++  return clamp01((Math.log1p(v) - Math.log1p(min)) / (Math.log1p(max) - Math.log1p(min)));
++}
++
++/** Area grows with intensity (r ~ sqrt(t)), bounded to [minR, maxR]. */
++export function radiusFor(t: number, { minR, maxR }: RadiusRange): number {
++  return minR + (maxR - minR) * Math.sqrt(clamp01(t));
++}
++
++const hex = (c: string): [number, number, number] => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
++const toHex = (n: number) => Math.round(Math.min(255, Math.max(0, n))).toString(16).padStart(2, "0");
++export function lerpColor(a: string, b: string, t: number): string {
++  const [ar, ag, ab] = hex(a), [br, bg, bb] = hex(b), k = clamp01(t);
++  return `#${toHex(ar + (br - ar) * k)}${toHex(ag + (bg - ag) * k)}${toHex(ab + (bb - ab) * k)}`;
++}
++
++/** Violet ramp for volume/liquidity/holdings intensity (dim -> secondary violet). */
++export const INTENSITY_LOW = "#2a2250";
++export const INTENSITY_HIGH = "#a78bfa";
++export const intensityColor = (t: number) => lerpColor(INTENSITY_LOW, INTENSITY_HIGH, t);
++
++/** Diverging momentum colour: negative #F05C70, neutral, positive #24C78B; saturates at +/-saturatePct. */
++export function momentumColor(changePct: number | null, saturatePct = 20): string {
++  if (changePct === null || !Number.isFinite(changePct)) return "#3a3a48"; // unknown, visibly neutral
++  const t = clamp01(Math.abs(changePct) / saturatePct);
++  return lerpColor("#3a3a48", changePct >= 0 ? "#24c78b" : "#f05c70", t);
++}
++
++export function metricValue(metric: Metric, m: MarketInput): number | null {
++  if (metric === "volume") return m.volume24hUsd;
++  if (metric === "liquidity") return m.liquidityUsd;
++  return null; // holdings / transfers / connections come from their own datasets, never from market rows
++}
++
++export const bubbleId = (m: MarketInput) => m.mint ?? m.poolAddress ?? `${m.source}:${m.symbol}`;
++
++/**
++ * Turns market rows into sized, coloured bubbles for a market metric.
++ * Rows without a real value are EXCLUDED and reported, never drawn with an invented size.
++ */
++export function buildBubbles(rows: MarketInput[], metric: "volume" | "liquidity", range: RadiusRange): { bubbles: Bubble[]; excluded: Exclusion[] } {
++  const excluded: Exclusion[] = [];
++  const usable: { m: MarketInput; v: number }[] = [];
++  for (const m of rows) {
++    const v = metricValue(metric, m);
++    if (v === null || !Number.isFinite(v)) excluded.push({ id: bubbleId(m), reason: "no_value_from_provider" });
++    else if (v <= 0) excluded.push({ id: bubbleId(m), reason: "non_positive_value" });
++    else usable.push({ m, v });
++  }
++  if (!usable.length) return { bubbles: [], excluded };
++  const vs = usable.map((u) => u.v);
++  const min = Math.min(...vs), max = Math.max(...vs);
++  const bubbles = usable.map(({ m, v }): Bubble => {
++    const t = intensity(v, min, max);
++    return { id: bubbleId(m), input: m, value: v, intensity: t, radius: radiusFor(t, range), color: intensityColor(t) };
++  });
++  return { bubbles, excluded };
++}
++
++/** Which label fits inside a bubble of radius r (px). */
++export function labelMode(r: number): "symbol+value" | "symbol" | "none" {
++  if (r >= 34) return "symbol+value";
++  if (r >= 16) return "symbol";
++  return "none";
++}
+diff --git a/src/bubble/pack.ts b/src/bubble/pack.ts
+new file mode 100644
+index 0000000..5cb1f8c
+--- /dev/null
++++ b/src/bubble/pack.ts
+@@ -0,0 +1,26 @@
++export interface Circle { id: string; r: number }
++export interface Placed extends Circle { x: number; y: number }
++
++/**
++ * Deterministic circle packing: largest first, each placed on an outward spiral at the first non-overlapping spot,
++ * then uniformly scaled (radii too) to fit width x height. Same input -> same layout, so bubbles do not jump on refresh.
++ */
++export function packCircles(circles: Circle[], width: number, height: number, padding = 3): Placed[] {
++  if (!circles.length) return [];
++  const sorted = [...circles].sort((a, b) => b.r - a.r || a.id.localeCompare(b.id));
++  const placed: Placed[] = [];
++  for (const c of sorted) {
++    if (!placed.length) { placed.push({ ...c, x: 0, y: 0 }); continue; }
++    let angle = 0, dist = 0;
++    for (;;) {
++      const x = Math.cos(angle) * dist, y = Math.sin(angle) * dist * 0.8; // slightly flattened to suit landscape viewports
++      if (placed.every((p) => Math.hypot(p.x - x, p.y - y) >= p.r + c.r + padding)) { placed.push({ ...c, x, y }); break; }
++      angle += 0.35; dist += 0.45;
++    }
++  }
++  const minX = Math.min(...placed.map((p) => p.x - p.r)), maxX = Math.max(...placed.map((p) => p.x + p.r));
++  const minY = Math.min(...placed.map((p) => p.y - p.r)), maxY = Math.max(...placed.map((p) => p.y + p.r));
++  const k = Math.min(width / (maxX - minX), height / (maxY - minY));
++  const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
++  return placed.map((p) => ({ id: p.id, r: p.r * k, x: (p.x - cx) * k + width / 2, y: (p.y - cy) * k + height / 2 }));
++}
+diff --git a/src/bubble/rpc-fallback.ts b/src/bubble/rpc-fallback.ts
+new file mode 100644
+index 0000000..4d1a073
+--- /dev/null
++++ b/src/bubble/rpc-fallback.ts
+@@ -0,0 +1,25 @@
++/** Mainnet only. Never devnet/testnet, and error text never contains full URLs (they can embed API keys). */
++const FORBIDDEN = /devnet|testnet|localhost|127\.0\.0\.1/i;
++export const PUBLIC_MAINNET_FALLBACKS = ["https://api.mainnet-beta.solana.com"] as const;
++
++export function redactEndpoint(url: string): string {
++  try { return new URL(url).host; } catch { return "invalid-endpoint"; }
++}
++
++export function endpointList(configured: string | null | undefined, fallbacks: readonly string[] = PUBLIC_MAINNET_FALLBACKS): string[] {
++  const all = [configured ?? "", ...fallbacks].map((u) => u.trim()).filter(Boolean);
++  const seen = new Set<string>();
++  return all.filter((u) => { if (FORBIDDEN.test(u) || !/^https:\/\//.test(u) || seen.has(u)) return false; seen.add(u); return true; });
++}
++
++export type FallbackResult<T> = { ok: true; value: T; endpoint: string; failed: { endpoint: string; error: string }[] } | { ok: false; failed: { endpoint: string; error: string }[] };
++
++/** Tries the configured endpoint first, then public mainnet fallbacks, reporting which served and why others failed. */
++export async function tryEndpoints<T>(endpoints: string[], call: (url: string) => Promise<T>): Promise<FallbackResult<T>> {
++  const failed: { endpoint: string; error: string }[] = [];
++  for (const url of endpoints) {
++    try { return { ok: true, value: await call(url), endpoint: redactEndpoint(url), failed }; }
++    catch (e) { failed.push({ endpoint: redactEndpoint(url), error: (e instanceof Error ? e.message : "error").replace(/https?:\/\/\S+/g, "[url]").slice(0, 200) }); }
++  }
++  return { ok: false, failed };
++}
+diff --git a/src/bubble/transfers.ts b/src/bubble/transfers.ts
+new file mode 100644
+index 0000000..a7cf76e
+--- /dev/null
++++ b/src/bubble/transfers.ts
+@@ -0,0 +1,71 @@
++import { z } from "zod";
++
++const Addr = z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/);
++export const TransferSchema = z.object({
++  signature: z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{60,90}$/),
++  index: z.number().int().min(0).default(0),
++  slot: z.number().int().nonnegative(),
++  blockTime: z.number().int().positive(), // unix seconds
++  mint: Addr, from: Addr, to: Addr,
++  amountRaw: z.string().regex(/^\d+$/),
++  decimals: z.number().int().min(0).max(255),
++});
++export type Transfer = z.infer<typeof TransferSchema>;
++export interface Rejection { index: number; reason: string }
++
++/** Validates untrusted indexer output. Invalid, duplicate or future-dated records are rejected and counted, never repaired. */
++export function parseTransfers(input: unknown, nowSec: number = Math.floor(Date.now() / 1000)): { valid: Transfer[]; rejected: Rejection[] } {
++  if (!Array.isArray(input)) return { valid: [], rejected: [{ index: -1, reason: "payload is not an array" }] };
++  const seen = new Set<string>();
++  const valid: Transfer[] = [];
++  const rejected: Rejection[] = [];
++  input.forEach((raw, i) => {
++    const r = TransferSchema.safeParse(raw);
++    if (!r.success) return void rejected.push({ index: i, reason: r.error.issues[0]?.path.join(".") || "invalid" });
++    const t = r.data;
++    if (t.blockTime > nowSec + 300) return void rejected.push({ index: i, reason: "blockTime in the future" });
++    const key = `${t.signature}:${t.index}`;
++    if (seen.has(key)) return void rejected.push({ index: i, reason: "duplicate" });
++    seen.add(key);
++    valid.push(t);
++  });
++  return { valid, rejected };
++}
++
++export const withinRange = (t: Transfer, sinceSec: number, untilSec: number) => t.blockTime >= sinceSec && t.blockTime <= untilSec;
++
++export interface TransferSummary { count: number; totalRaw: string; topFlows: { from: string; to: string; count: number; totalRaw: string }[] }
++export function summarizeTransfers(list: Transfer[], sinceSec: number, untilSec: number, topN = 10): TransferSummary {
++  const flows = new Map<string, { from: string; to: string; count: number; total: bigint }>();
++  let total = 0n, count = 0;
++  for (const t of list) {
++    if (!withinRange(t, sinceSec, untilSec)) continue;
++    count++; total += BigInt(t.amountRaw);
++    const k = `${t.from}>${t.to}`;
++    const f = flows.get(k) ?? { from: t.from, to: t.to, count: 0, total: 0n };
++    f.count++; f.total += BigInt(t.amountRaw); flows.set(k, f);
++  }
++  const topFlows = [...flows.values()].sort((a, b) => (a.total === b.total ? b.count - a.count : a.total > b.total ? -1 : 1)).slice(0, topN)
++    .map((f) => ({ from: f.from, to: f.to, count: f.count, totalRaw: f.total.toString() }));
++  return { count, totalRaw: total.toString(), topFlows };
++}
++
++export interface Connection { from: string; to: string; transferCount: number; totalRaw: string; evidence: string[] }
++/**
++ * Wallet connections come ONLY from validated transfers, and every edge lists its transaction signatures.
++ * Holding the same token, or similar balances, never creates an edge.
++ */
++export function buildConnections(list: Transfer[], opts: { minTransfers?: number; maxEvidence?: number } = {}): Connection[] {
++  const min = opts.minTransfers ?? 1, cap = opts.maxEvidence ?? 20;
++  const edges = new Map<string, { from: string; to: string; n: number; total: bigint; sigs: string[] }>();
++  for (const t of list) {
++    if (t.from === t.to) continue;
++    const k = `${t.from}>${t.to}`;
++    const e = edges.get(k) ?? { from: t.from, to: t.to, n: 0, total: 0n, sigs: [] };
++    e.n++; e.total += BigInt(t.amountRaw);
++    if (e.sigs.length < cap && !e.sigs.includes(t.signature)) e.sigs.push(t.signature);
++    edges.set(k, e);
++  }
++  return [...edges.values()].filter((e) => e.n >= min && e.sigs.length > 0)
++    .map((e) => ({ from: e.from, to: e.to, transferCount: e.n, totalRaw: e.total.toString(), evidence: e.sigs }));
++}
+diff --git a/src/bubble/types.ts b/src/bubble/types.ts
+new file mode 100644
+index 0000000..2eb5753
+--- /dev/null
++++ b/src/bubble/types.ts
+@@ -0,0 +1,27 @@
++export type Metric = "volume" | "liquidity" | "holdings" | "transfers" | "connections";
++export const METRICS: readonly Metric[] = ["volume", "liquidity", "holdings", "transfers", "connections"];
++
++/** One token/pool row as supplied by existing providers. null = the provider did not return it (never defaulted to 0). */
++export interface MarketInput {
++  mint: string | null;
++  symbol: string;
++  name: string;
++  dex: string | null;
++  poolAddress: string | null;
++  priceUsd: number | null;
++  liquidityUsd: number | null;
++  volume24hUsd: number | null;
++  change24hPct: number | null;
++  capturedAt: string | null;
++  source: string;
++}
++
++export interface Bubble {
++  id: string;
++  input: MarketInput;
++  value: number;
++  intensity: number; // 0..1
++  radius: number;
++  color: string;
++}
++export interface Exclusion { id: string; reason: "no_value_from_provider" | "non_positive_value" }
+diff --git a/test/bubble.test.ts b/test/bubble.test.ts
+new file mode 100644
+index 0000000..3ff1996
+--- /dev/null
++++ b/test/bubble.test.ts
+@@ -0,0 +1,216 @@
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { buildBubbles, intensity, intensityColor, labelMode, lerpColor, momentumColor, radiusFor } from "../src/bubble/metrics.ts";
++import { applyFilters, matchesQuery, NO_FILTERS } from "../src/bubble/filters.ts";
++import { computeConcentration } from "../src/bubble/concentration.ts";
++import { buildConnections, parseTransfers, summarizeTransfers } from "../src/bubble/transfers.ts";
++import { metricAvailability } from "../src/bubble/availability.ts";
++import { packCircles } from "../src/bubble/pack.ts";
++import { endpointList, tryEndpoints } from "../src/bubble/rpc-fallback.ts";
++import { isSolanaAddress } from "../src/lib/validate.ts";
++import type { MarketInput } from "../src/bubble/types.ts";
++
++const A = "So11111111111111111111111111111111111111112";
++const B = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
++const C = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263";
++const D = "7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs";
++const SIG = (n: number) => String(n).padStart(1, "5").padEnd(88, "A");
++
++const row = (o: Partial<MarketInput> & { symbol: string }): MarketInput => ({
++  mint: null, name: o.symbol, dex: "raydium", poolAddress: null, priceUsd: 1, liquidityUsd: 1000, volume24hUsd: 1000, change24hPct: 1,
++  capturedAt: "2026-12-12T10:00:00Z", source: "geckoterminal", ...o,
++});
++const RANGE = { minR: 12, maxR: 80 };
++
++// ---- sizing and colour
++test("intensity is log-normalised, bounded, monotonic; degenerate domains are safe", () => {
++  assert.equal(intensity(10, 10, 1e6), 0);
++  assert.equal(intensity(1e6, 10, 1e6), 1);
++  assert.ok(intensity(1e3, 10, 1e6) > 0 && intensity(1e3, 10, 1e6) < 1);
++  assert.ok(intensity(1e4, 10, 1e6) > intensity(1e3, 10, 1e6));
++  assert.equal(intensity(5, 5, 5), 0.5);
++  for (const bad of [0, -5, NaN]) assert.equal(intensity(bad, 10, 100), 0);
++});
++
++test("radius stays inside [minR,maxR] and grows with intensity (area-proportional)", () => {
++  assert.equal(radiusFor(0, RANGE), 12);
++  assert.equal(radiusFor(1, RANGE), 80);
++  assert.equal(radiusFor(2, RANGE), 80);
++  assert.equal(radiusFor(-1, RANGE), 12);
++  assert.ok(radiusFor(0.5, RANGE) > radiusFor(0.25, RANGE));
++  // area ratio between t=1 and t=0.25 of the *extra* radius is 2:1 (sqrt law)
++  assert.ok(Math.abs((radiusFor(1, RANGE) - 12) / (radiusFor(0.25, RANGE) - 12) - 2) < 1e-9);
++});
++
++test("colour ramps hit their endpoints; momentum colours are green/red/neutral", () => {
++  assert.equal(intensityColor(0), "#2a2250");
++  assert.equal(intensityColor(1), "#a78bfa");
++  assert.equal(lerpColor("#000000", "#ffffff", 0.5), "#808080");
++  assert.equal(momentumColor(50), "#24c78b");
++  assert.equal(momentumColor(-50), "#f05c70");
++  assert.equal(momentumColor(null), "#3a3a48");
++  assert.equal(momentumColor(0), "#3a3a48");
++});
++
++test("buildBubbles sizes by the selected metric and EXCLUDES rows without data (no invented bubbles)", () => {
++  const rows = [
++    row({ symbol: "BIG", mint: A, volume24hUsd: 5_000_000, liquidityUsd: 10 }),
++    row({ symbol: "MID", mint: B, volume24hUsd: 50_000, liquidityUsd: 9_000_000 }),
++    row({ symbol: "NOVOL", mint: C, volume24hUsd: null }),
++    row({ symbol: "ZERO", mint: D, volume24hUsd: 0 }),
++  ];
++  const vol = buildBubbles(rows, "volume", RANGE);
++  assert.deepEqual(vol.bubbles.map((b) => b.input.symbol).sort(), ["BIG", "MID"]);
++  assert.deepEqual(Object.fromEntries(vol.excluded.map((e) => [e.id, e.reason])), { [C]: "no_value_from_provider", [D]: "non_positive_value" });
++  assert.ok(vol.bubbles.find((b) => b.input.symbol === "BIG")!.radius > vol.bubbles.find((b) => b.input.symbol === "MID")!.radius);
++  const liq = buildBubbles(rows, "liquidity", RANGE);   // metric selector changes the sizing
++  assert.ok(liq.bubbles.find((b) => b.input.symbol === "MID")!.radius > liq.bubbles.find((b) => b.input.symbol === "BIG")!.radius);
++  assert.deepEqual(buildBubbles([], "volume", RANGE), { bubbles: [], excluded: [] });
++  assert.equal(buildBubbles([row({ symbol: "X", volume24hUsd: null })], "volume", RANGE).bubbles.length, 0);
++});
++
++test("label mode degrades with bubble size so labels do not overflow", () => {
++  assert.equal(labelMode(60), "symbol+value");
++  assert.equal(labelMode(20), "symbol");
++  assert.equal(labelMode(8), "none");
++});
++
++test("packing: no overlaps, inside the viewport, deterministic", () => {
++  const circles = Array.from({ length: 40 }, (_, i) => ({ id: `t${i}`, r: 10 + ((i * 37) % 60) }));
++  const W = 360, H = 520; // phone-sized viewport
++  const p = packCircles(circles, W, H, 3);
++  assert.equal(p.length, 40);
++  for (const c of p) { assert.ok(c.x - c.r >= -0.001 && c.x + c.r <= W + 0.001 && c.y - c.r >= -0.001 && c.y + c.r <= H + 0.001, c.id); }
++  for (let i = 0; i < p.length; i++) for (let j = i + 1; j < p.length; j++) {
++    assert.ok(Math.hypot(p[i]!.x - p[j]!.x, p[i]!.y - p[j]!.y) >= p[i]!.r + p[j]!.r - 1e-6, `${p[i]!.id}/${p[j]!.id} overlap`);
++  }
++  assert.deepEqual(packCircles(circles, W, H, 3), p);
++  assert.deepEqual(packCircles([], W, H), []);
++});
++
++// ---- filters and search
++const SET = [
++  row({ symbol: "BONK", name: "Bonk", mint: A, dex: "raydium", liquidityUsd: 5e6, volume24hUsd: 2e6, change24hPct: 5 }),
++  row({ symbol: "BONKY", name: "Fake Bonk", mint: B, dex: "orca", liquidityUsd: 500, volume24hUsd: 40, change24hPct: -9 }),
++  row({ symbol: "WIF", name: "dogwifhat", mint: C, dex: "raydium", liquidityUsd: null, volume24hUsd: 9e5, change24hPct: null }),
++];
++test("search: symbol/name substring, exact mint, mint prefix >= 6 chars only", () => {
++  assert.deepEqual(applyFilters(SET, { ...NO_FILTERS, query: "bonk" }).rows.map((r) => r.symbol), ["BONK", "BONKY"]);
++  assert.deepEqual(applyFilters(SET, { ...NO_FILTERS, query: B }).rows.map((r) => r.symbol), ["BONKY"]);
++  assert.equal(matchesQuery(SET[2]!, C.slice(0, 6)), true);
++  assert.equal(matchesQuery(SET[2]!, C.slice(0, 3)), false);       // short prefixes do not match mints
++  assert.equal(matchesQuery(SET[2]!, C.toLowerCase()), false);     // mints are case-sensitive
++});
++test("DEX, liquidity, volume and momentum filters change results; unknown values never pass a filter", () => {
++  assert.deepEqual(applyFilters(SET, { ...NO_FILTERS, dex: "orca" }).rows.map((r) => r.symbol), ["BONKY"]);
++  const liq = applyFilters(SET, { ...NO_FILTERS, minLiquidityUsd: 1000 });
++  assert.deepEqual(liq.rows.map((r) => r.symbol), ["BONK"]);
++  assert.equal(liq.droppedUnknown, 1);                               // WIF has no liquidity: dropped AND reported
++  assert.deepEqual(applyFilters(SET, { ...NO_FILTERS, minVolumeUsd: 1e6 }).rows.map((r) => r.symbol), ["BONK"]);
++  assert.deepEqual(applyFilters(SET, { ...NO_FILTERS, momentum: "negative" }).rows.map((r) => r.symbol), ["BONKY"]);
++  assert.deepEqual(applyFilters(SET, { ...NO_FILTERS, momentum: "positive" }).rows.map((r) => r.symbol), ["BONK"]);
++  assert.equal(applyFilters(SET, NO_FILTERS).rows.length, 3);
++});
++
++// ---- mint validation
++test("invalid mint addresses are rejected", () => {
++  assert.ok(isSolanaAddress(A));
++  for (const bad of ["", "0x" + "a".repeat(40), "O".repeat(44), A + "!", A.slice(0, 10), null, undefined, 12345]) assert.equal(isSolanaAddress(bad), false);
++});
++
++// ---- holder concentration
++test("concentration uses exact integer maths, sorts, and labels accounts as not owners", () => {
++  const supply = "1000000000000000000000";                           // beyond float precision
++  const r = computeConcentration([
++    { address: "a2", amount: "100000000000000000000" }, { address: "a1", amount: "250000000000000000000" }, { address: "a3", amount: "50000000000000000000" },
++  ], supply);
++  assert.ok(r.ok);
++  if (!r.ok) return;
++  assert.deepEqual(r.report.accounts.map((a) => a.address), ["a1", "a2", "a3"]);
++  assert.equal(r.report.accounts[0]!.sharePct, 25);
++  assert.equal(r.report.top1Pct, 25);
++  assert.equal(r.report.top5Pct, 40);
++  assert.equal(r.report.accountsAreNotOwners, true);
++  assert.match(r.report.note, /not unique wallets/);
++});
++test("concentration rejects bad inputs instead of guessing", () => {
++  const ok = [{ address: "a", amount: "10" }];
++  assert.deepEqual(computeConcentration(ok, "0"), { ok: false, error: "invalid_supply" });
++  assert.deepEqual(computeConcentration(ok, "abc"), { ok: false, error: "invalid_supply" });
++  assert.deepEqual(computeConcentration([], "100"), { ok: false, error: "no_accounts" });
++  assert.deepEqual(computeConcentration([{ address: "a", amount: "-5" }], "100"), { ok: false, error: "invalid_account" });
++  assert.deepEqual(computeConcentration([{ address: "a", amount: "1.5" }], "100"), { ok: false, error: "invalid_account" });
++  assert.deepEqual(computeConcentration([{ address: "a", amount: "80" }, { address: "b", amount: "80" }], "100"), { ok: false, error: "inconsistent_totals" });
++});
++
++// ---- transfers and connections
++const T = (o: Record<string, unknown> = {}) => ({ signature: SIG(1), index: 0, slot: 1, blockTime: 1_800_000_000, mint: A, from: B, to: C, amountRaw: "1000", decimals: 6, ...o });
++test("transfer validation rejects malformed, duplicate and future records and counts them", () => {
++  const now = 1_800_000_100;
++  const { valid, rejected } = parseTransfers([
++    T(), T(),                                                          // duplicate
++    T({ signature: "short" }), T({ amountRaw: "-1" }), T({ amountRaw: "1.5" }), T({ from: "nope" }), T({ blockTime: 0 }),
++    T({ signature: SIG(2), blockTime: now + 10_000 }),                // future
++    "garbage", null,
++  ], now);
++  assert.equal(valid.length, 1);
++  assert.equal(rejected.length, 9);
++  assert.ok(rejected.some((r) => r.reason === "duplicate"));
++  assert.ok(rejected.some((r) => r.reason === "blockTime in the future"));
++  assert.deepEqual(parseTransfers({ not: "an array" }).valid, []);
++});
++test("time filter and summary", () => {
++  const list = parseTransfers([T({ blockTime: 1_800_000_000 }), T({ signature: SIG(2), blockTime: 1_799_990_000, amountRaw: "500" }), T({ signature: SIG(3), blockTime: 1_800_000_050, amountRaw: "250" })], 1_800_000_100).valid;
++  assert.deepEqual(summarizeTransfers(list, 1_799_999_000, 1_800_000_100), { count: 2, totalRaw: "1250", topFlows: [{ from: B, to: C, count: 2, totalRaw: "1250" }] });
++  assert.equal(summarizeTransfers(list, 0, 1_800_000_100).count, 3);
++  assert.equal(summarizeTransfers(list, 1, 2).count, 0);
++});
++test("wallet connections come ONLY from transfers and always carry signature evidence", () => {
++  const list = parseTransfers([T(), T({ signature: SIG(2), amountRaw: "5" }), T({ signature: SIG(3), from: C, to: B }), T({ signature: SIG(4), from: B, to: B })], 1_800_000_100).valid;
++  const edges = buildConnections(list);
++  assert.equal(edges.length, 2);                                       // B>C and C>B; self-transfer makes no edge
++  const bc = edges.find((e) => e.from === B && e.to === C)!;
++  assert.equal(bc.transferCount, 2); assert.equal(bc.totalRaw, "1005"); assert.deepEqual(bc.evidence, [SIG(1), SIG(2)]);
++  assert.ok(edges.every((e) => e.evidence.length > 0));
++  assert.equal(buildConnections(list, { minTransfers: 2 }).length, 1);
++  assert.deepEqual(buildConnections([]), []);                         // no transfers (e.g. holdings only) => no connections
++});
++
++// ---- metric selector / availability
++test("metric selector: transfers and connections are unavailable without an indexer, with an explicit reason", () => {
++  const caps = { market: true, holdings: true, indexer: false };
++  assert.deepEqual(metricAvailability("volume", caps), { status: "available" });
++  assert.deepEqual(metricAvailability("holdings", caps), { status: "available" });
++  for (const m of ["transfers", "connections"] as const) {
++    const a = metricAvailability(m, caps);
++    assert.equal(a.status, "unavailable");
++    assert.match(a.status === "unavailable" ? a.reason : "", /indexed/i);
++  }
++  assert.equal(metricAvailability("volume", { market: false, holdings: true, indexer: true }).status, "unavailable");
++  assert.equal(metricAvailability("holdings", { market: true, holdings: false, indexer: true }).status, "unavailable");
++  assert.equal(metricAvailability("transfers", { market: true, holdings: true, indexer: true }).status, "available");
++});
++
++// ---- RPC failure and fallback
++test("endpoint list: configured first, mainnet fallback, never devnet/testnet/http/duplicates", () => {
++  assert.deepEqual(endpointList("https://rpc.example.com/?api-key=SECRET"), ["https://rpc.example.com/?api-key=SECRET", "https://api.mainnet-beta.solana.com"]);
++  assert.deepEqual(endpointList("https://api.devnet.solana.com"), ["https://api.mainnet-beta.solana.com"]);
++  assert.deepEqual(endpointList("http://insecure.example.com"), ["https://api.mainnet-beta.solana.com"]);
++  assert.deepEqual(endpointList(null), ["https://api.mainnet-beta.solana.com"]);
++  assert.deepEqual(endpointList("https://api.mainnet-beta.solana.com"), ["https://api.mainnet-beta.solana.com"]);
++});
++test("fallback serves from the next endpoint and never leaks URLs or keys in errors", async () => {
++  const eps = ["https://primary.example.com/?api-key=TOPSECRET", "https://api.mainnet-beta.solana.com"];
++  const r = await tryEndpoints(eps, async (u) => { if (u.includes("primary")) throw new Error(`fetch failed for ${u}`); return "data"; });
++  assert.ok(r.ok);
++  if (!r.ok) return;
++  assert.equal(r.value, "data");
++  assert.equal(r.endpoint, "api.mainnet-beta.solana.com");
++  assert.equal(r.failed.length, 1);
++  assert.ok(!JSON.stringify(r).includes("TOPSECRET"));
++});
++test("all endpoints failing yields an explicit failure, not data", async () => {
++  const r = await tryEndpoints(["https://a.example.com", "https://b.example.com"], async () => { throw new Error("429"); });
++  assert.equal(r.ok, false);
++  assert.equal(r.failed.length, 2);
++});
+-- 
+2.43.0
+

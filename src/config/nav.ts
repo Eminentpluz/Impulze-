@@ -5,7 +5,7 @@ export interface NavGroup { title: string | null; items: NavItem[] }
 export const NAV: NavGroup[] = [
   { title: null, items: [{ label: "Overview", href: "/overview" }, { label: "Data Health", href: "/status" }] },
   { title: "Intelligence", items: [
-    { label: "Pulse Radar", href: null }, { label: "Bubble Universe", href: null },
+    { label: "Pulse Radar", href: null }, { label: "Bubble Universe", href: "/bubble" },
     { label: "Token X-Ray", href: "/xray" }, { label: "Token DNA", href: null },
     { label: "Smart Money", href: null }, { label: "Market Crime Scene", href: null }, { label: "AI Investigation", href: null },
   ] },

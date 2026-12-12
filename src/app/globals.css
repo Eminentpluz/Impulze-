@@ -60,3 +60,21 @@ input:focus, button:focus-visible, a:focus-visible { outline: 2px solid var(--vi
 
 .pair-link { display: inline-flex; color: var(--violet-2); text-decoration: underline; text-decoration-color: #59418c; text-underline-offset: 3px; margin-right: 10px; white-space: nowrap; }
 .pair-link:hover { color: var(--text); text-decoration-color: var(--violet-2); }
+
+
+/* Intelligence workbench */
+.bubble-grid { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: center; padding: 18px 4px; }
+.bubble { width: var(--bubble, 90px); height: var(--bubble, 90px); border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 8px; gap: 3px; background: radial-gradient(circle at 35% 28%, #3a2b60, #171323 72%); border: 1px solid #644a9d; box-shadow: 0 0 22px #8155e91a; overflow: hidden; }
+.bubble strong { font-size: 11px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bubble small { font-size: 10px; color: var(--muted); }
+.scenario { display: grid; grid-template-columns: minmax(140px, 1fr) 3fr; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.scenario:last-child { border-bottom: 0; }
+.scenario-values { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; color: var(--muted); font-size: 11px; }
+.scenario-values b { color: var(--text); font-family: var(--mono); }
+@media (max-width: 900px) {
+  .side nav { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+  .side .group { display: contents; }
+  .side .group h4 { display: none; }
+  .side .nav { flex: 0 0 auto; background: var(--surface); }
+  .scenario { grid-template-columns: 1fr; }
+}

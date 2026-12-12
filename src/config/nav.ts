@@ -1,21 +1,21 @@
-export interface NavItem { label: string; href: string | null }
+export interface NavItem { label: string; href: string }
 export interface NavGroup { title: string | null; items: NavItem[] }
 
-/** href: null = planned module, rendered disabled (never a dead link). Roadmap in docs/FEATURES.md. */
+/** Every listed module has a working route; unavailable data capabilities are explicitly disclosed in the module. */
 export const NAV: NavGroup[] = [
   { title: null, items: [{ label: "Overview", href: "/overview" }, { label: "Data Health", href: "/status" }] },
   { title: "Intelligence", items: [
-    { label: "Pulse Radar", href: null }, { label: "Bubble Universe", href: null },
-    { label: "Token X-Ray", href: "/xray" }, { label: "Token DNA", href: null },
-    { label: "Smart Money", href: null }, { label: "Market Crime Scene", href: null }, { label: "AI Investigation", href: null },
+    { label: "Pulse Radar", href: "/pulse-radar" }, { label: "Bubble Universe", href: "/bubble-universe" },
+    { label: "Token X-Ray", href: "/xray" }, { label: "Token DNA", href: "/token-dna" },
+    { label: "Smart Money", href: "/smart-money" }, { label: "Market Crime Scene", href: "/market-crime-scene" }, { label: "AI Investigation", href: "/ai-investigation" },
   ] },
   { title: "Research", items: [
-    { label: "Market Time Machine", href: null }, { label: "What If Simulator", href: null }, { label: "Alpha Hunter", href: null },
-    { label: "Rug Hall of Fame", href: null }, { label: "Prediction Ledger", href: null },
+    { label: "Market Time Machine", href: "/market-time-machine" }, { label: "What If Simulator", href: "/what-if-simulator" }, { label: "Alpha Hunter", href: "/alpha-hunter" },
+    { label: "Rug Hall of Fame", href: "/rug-hall-of-fame" }, { label: "Prediction Ledger", href: "/prediction-ledger" },
   ] },
   { title: "Ecosystem", items: [
-    { label: "Developer API", href: null }, { label: "Media & Reports", href: null },
-    { label: "Community Intelligence", href: null }, { label: "Integrations", href: null },
+    { label: "Developer API", href: "/developer-api" }, { label: "Media & Reports", href: "/media-reports" },
+    { label: "Community Intelligence", href: "/community-intelligence" }, { label: "Integrations", href: "/integrations" },
   ] },
-  { title: "Personal", items: [{ label: "Watchlists", href: null }, { label: "Notifications", href: null }, { label: "Settings", href: null }] },
+  { title: "Personal", items: [{ label: "Watchlists", href: "/watchlists" }, { label: "Notifications", href: "/notifications" }, { label: "Settings", href: "/settings" }] },
 ];

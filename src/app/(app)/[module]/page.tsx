@@ -43,7 +43,7 @@ const scorePool = (p: { liquidityUsd: number | null; volume24hUsd: number | null
 export default async function IntelligenceModule({ params }: { params: Promise<{ module: string }> }) {
   const { module } = await params;
   const config = MODULES[module];
-  if (!config) return <Shell title="Module not found" sub="Choose a module from the navigation." />;
+  if (!config) return <Shell title="Module not found" sub="Choose a module from the navigation."><p className="muted">This route is not registered as an Impulze module.</p><Link className="pair-link" href="/overview">Return to Overview</Link></Shell>;
   const env = loadConfig();
   let market: Awaited<ReturnType<typeof getMarketOverview>> | null = null;
   let loadError: string | null = null;

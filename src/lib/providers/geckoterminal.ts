@@ -35,7 +35,10 @@ export function createGeckoTerminal(client?: HttpClient): PoolDataProvider {
       source: "geckoterminal",
       baseUrl: "https://api.geckoterminal.com/api/v2",
       minIntervalMs: 2200, // public API ~30 calls/min
-      cacheTtlMs: 30_000,
+      retries: 0, // Do not amplify provider-wide 429s with per-route retries.
+      cacheTtlMs: 60_000,
+      staleTtlMs: 10 * 60_000,
+      nextRevalidateSeconds: 60, // Shared across Vercel function instances and all module pages.
       health: trackerFor("geckoterminal"),
     });
   return {

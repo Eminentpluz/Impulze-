@@ -38,6 +38,8 @@ export interface HttpClientOptions {
   cacheTtlMs?: number;
   /** how long an expired entry may still be served when the provider is failing */
   staleTtlMs?: number;
+  /** Next.js shared Data Cache TTL for server-side provider GET requests. */
+  nextRevalidateSeconds?: number;
   fetchImpl?: typeof fetch;
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
@@ -89,12 +91,16 @@ export function createHttpClient(opts: HttpClientOptions) {
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), timeoutMs);
       try {
-        const res = await doFetch(url, {
+        const init: RequestInit & { next?: { revalidate?: number } } = {
           method,
           headers: { accept: "application/json", ...(body !== undefined ? { "content-type": "application/json" } : {}), ...opts.headers },
           body: body !== undefined ? JSON.stringify(body) : undefined,
           signal: ctrl.signal,
-        });
+          ...(method === "GET" && opts.nextRevalidateSeconds
+            ? { next: { revalidate: opts.nextRevalidateSeconds } }
+            : {}),
+        };
+        const res = await doFetch(url, init);
         if (res.status === 429 || res.status >= 500) {
           const ra = Number(res.headers.get("retry-after"));
           lastErr = new ProviderError(opts.source, `HTTP ${res.status}`, res.status, true);

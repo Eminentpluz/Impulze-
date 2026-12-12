@@ -10,6 +10,8 @@ type Props={markets:MarketInput[];fetchedAt:number|null;stale:boolean;error:stri
 const W=920,H=510;
 const money=(n:number|null)=>n===null||!Number.isFinite(n)?"—":new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",notation:"compact",maximumFractionDigits:2}).format(n);
 const labels:Record<Metric,string>={volume:"24h volume",liquidity:"Liquidity",holdings:"Holdings",transfers:"Transfers",connections:"Wallet connections"};
+const PALETTE=["#9B7BFF","#35C9F4","#39D6A0","#FFB84D","#FF718D","#5F9BFF","#D77BFA","#B7D957"];
+function paletteIndex(id:string){let hash=2166136261;for(let i=0;i<id.length;i++){hash^=id.charCodeAt(i);hash=Math.imul(hash,16777619);}return (hash>>>0)%PALETTE.length;}
 export default function BubbleUniverse({markets,fetchedAt,stale,error}:Props){
  const router=useRouter();
  const [metric,setMetric]=useState<Metric>("volume"),[filters,setFilters]=useState<Filters>({...NO_FILTERS}),[selected,setSelected]=useState<string|null>(null);
@@ -32,16 +34,26 @@ export default function BubbleUniverse({markets,fetchedAt,stale,error}:Props){
   <div className="bu-stats"><div><span>Visible pools</span><strong>{built.bubbles.length}</strong></div><div><span>Observed pools</span><strong>{markets.length}</strong></div><div><span>Visible liquidity</span><strong>{money(filtered.rows.reduce((s,m)=>s+(m.liquidityUsd??0),0))}</strong></div><div><span>Visible 24h volume</span><strong>{money(filtered.rows.reduce((s,m)=>s+(m.volume24hUsd??0),0))}</strong></div></div>
   {error&&<div className="banner err" role="alert">{error}</div>}
   {unavailable?<div className="bu-unavailable"><strong>{labels[metric]} · unavailable</strong><p>{unavailable}</p><small>No placeholder bubbles or estimated wallet data are displayed.</small></div>:
-   <section className="bu-map-card"><div className="bu-map-head"><div><h2>Bubble Universe</h2><p>Each circle represents an observed Solana DEX pool. Size and violet intensity represent {labels[metric].toLowerCase()}.</p></div><div className="row"><span className="pill ok">Live provider data</span><button className="bu-reset" onClick={()=>router.refresh()}>Refresh data ↻</button></div></div>
+   <section className="bu-map-card"><div className="bu-map-head"><div><h2>Bubble Universe</h2><p>Glossy 3D pool spheres use stable colour identities; sphere size represents {labels[metric].toLowerCase()}.</p></div><div className="row"><span className="pill ok">Live provider data</span><button className="bu-reset" onClick={()=>router.refresh()}>Refresh data ↻</button></div></div>
     {built.bubbles.length===0?<div className="bu-empty">No pools match these filters or no usable {labels[metric].toLowerCase()} values were returned.</div>:
-     <div className="bu-svg-wrap"><svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Solana pool bubbles sized by ${labels[metric]}`}>
-      {placed.map(p=>{const b=byId.get(p.id);if(!b)return null;const mode=labelMode(p.r);return <g key={p.id} className="bu-bubble" role="button" tabIndex={0} aria-label={`${b.input.name}, ${money(b.value)}`} onClick={()=>setSelected(b.id)} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setSelected(b.id)}}}>
-       <circle cx={p.x} cy={p.y} r={p.r} fill={b.color} fillOpacity={selected===b.id?1:.82} stroke={selected===b.id?"#fff":"#c4b5fd"} strokeOpacity={selected===b.id?1:.35} strokeWidth={selected===b.id?2.5:1}/>
+     <div className="bu-svg-wrap"><svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`3D Solana pool spheres sized by ${labels[metric]}`}>
+      <defs>
+       {PALETTE.map((color,i)=><radialGradient key={i} id={`bu-sphere-${i}`} cx="30%" cy="24%" r="78%">
+        <stop offset="0%" stopColor="#FFFFFF" stopOpacity=".98"/><stop offset="13%" stopColor={color} stopOpacity="1"/><stop offset="58%" stopColor={color} stopOpacity=".94"/><stop offset="100%" stopColor="#090812" stopOpacity=".96"/>
+       </radialGradient>)}
+       <filter id="bu-shadow" x="-60%" y="-60%" width="220%" height="240%"><feGaussianBlur in="SourceAlpha" stdDeviation="5" result="blur"/><feOffset dy="7" result="offset"/><feColorMatrix in="offset" type="matrix" values="0 0 0 0 0.01 0 0 0 0 0.005 0 0 0 0 0.04 0 0 0 .8 0" result="shadow"/><feMerge><feMergeNode in="shadow"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+       <radialGradient id="bu-gloss" cx="28%" cy="18%" r="70%"><stop offset="0%" stopColor="#fff" stopOpacity=".62"/><stop offset="48%" stopColor="#fff" stopOpacity=".12"/><stop offset="100%" stopColor="#fff" stopOpacity="0"/></radialGradient>
+      </defs>
+      {placed.map(p=>{const b=byId.get(p.id);if(!b)return null;const mode=labelMode(p.r);const palette=paletteIndex(b.id);const active=selected===b.id;return <g key={p.id} className={active?"bu-bubble selected":"bu-bubble"} role="button" tabIndex={0} aria-pressed={active} aria-label={`${b.input.name}, ${money(b.value)}`} onClick={()=>setSelected(b.id)} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setSelected(b.id)}}}>
+       <ellipse cx={p.x+2} cy={p.y+p.r*.82} rx={p.r*.82} ry={p.r*.23} fill="#020108" opacity=".58" filter="url(#bu-shadow)"/>
+       <circle cx={p.x} cy={p.y} r={p.r} fill={`url(#bu-sphere-${palette})`} stroke={active?"#fff":PALETTE[palette]} strokeOpacity={active?1:.72} strokeWidth={active?2.8:1.1} filter="url(#bu-shadow)"/>
+       <ellipse cx={p.x-p.r*.13} cy={p.y-p.r*.28} rx={p.r*.61} ry={p.r*.48} fill="url(#bu-gloss)" opacity=".82" pointerEvents="none"/>
+       <path d={`M ${p.x-p.r*.56} ${p.y-p.r*.38} Q ${p.x-p.r*.3} ${p.y-p.r*.77} ${p.x+p.r*.08} ${p.y-p.r*.76}`} fill="none" stroke="#fff" strokeOpacity=".58" strokeWidth={Math.max(1,p.r*.035)} strokeLinecap="round" pointerEvents="none"/>
        {mode!=="none"&&<text x={p.x} y={p.y+(mode==="symbol+value"?-3:4)} textAnchor="middle" className="bu-symbol">{b.input.symbol.slice(0,10)}</text>}
        {mode==="symbol+value"&&<text x={p.x} y={p.y+13} textAnchor="middle" className="bu-value">{money(b.value)}</text>}
       </g>})}
      </svg></div>}
-    <div className="bu-legend"><span><i className="bu-dot low"/> Lower {labels[metric]}</span><span><i className="bu-dot high"/> Higher {labels[metric]}</span><span className="muted">Select a bubble to inspect its pool.</span></div>
+    <div className="bu-legend"><span><i className="bu-dot low"/> Lower {labels[metric]}</span><span><i className="bu-dot high"/> Higher {labels[metric]}</span><span className="muted">Pool colours are stable across refreshes. Select a sphere to inspect its pool.</span></div>
    </section>}
   {chosen&&<section className="bu-detail"><div className="bu-detail-head"><div><span className="bu-kicker">SELECTED POOL</span><h2>{chosen.input.name}</h2><p>{chosen.input.symbol} · {chosen.input.dex??"DEX not reported"}</p></div><button className="bu-reset" onClick={()=>setSelected(null)}>Close</button></div>
    <div className="bu-detail-grid">{[["Price",money(chosen.input.priceUsd)],["Liquidity",money(chosen.input.liquidityUsd)],["24h volume",money(chosen.input.volume24hUsd)],["24h change",chosen.input.change24hPct===null?"—":`${chosen.input.change24hPct>=0?"+":""}${chosen.input.change24hPct.toFixed(2)}%`]].map(([k,v])=><div key={k}><span>{k}</span><strong>{v}</strong></div>)}</div>

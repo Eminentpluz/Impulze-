@@ -1,7 +1,6 @@
 import "server-only";
 
 import { createClient } from "@supabase/supabase-js";
-import { timingSafeEqual } from "node:crypto";
 import { recoverStaleRuns, syncMarket, syncPools } from "../../../../ingestion/jobs";
 import { SupabaseStore } from "../../../../ingestion/supabase-store";
 import { loadConfig, hasDatabase } from "../../../../lib/env";
@@ -10,6 +9,7 @@ import { createGeckoTerminal } from "../../../../lib/providers/geckoterminal";
 import { createSolanaRpc } from "../../../../lib/providers/solana-rpc";
 import type { IngestDeps } from "../../../../ingestion/jobs";
 import { IngestResponse } from "../../../../lib/api/schemas";
+import { verifyCronAuth } from "../../../../lib/cron-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -41,8 +41,25 @@ export async function POST(request: Request): Promise<Response> {
     return json(503, { error: "Ingestion is not configured. Set the server-side Supabase and CRON secrets." }, requestId);
   }
 
-  if (!authorized(request.headers.get("authorization"), config.cronSecret)) {
-    return json(401, { error: "Unauthorized" }, requestId);
+  const auth = verifyCronAuth(request.headers.get("authorization"), config.cronSecret);
+  if (!auth.ok) {
+    // Diagnostic fields contain lengths and flags only; never log either credential.
+    console.warn(JSON.stringify({
+      level: "warn",
+      route: "cron/ingest",
+      requestId,
+      authReason: auth.reason,
+      ...auth.diagnostics,
+    }));
+    return Response.json({ error: "Unauthorized" }, {
+      status: 401,
+      headers: {
+        "cache-control": "no-store",
+        "x-request-id": requestId,
+        "x-content-type-options": "nosniff",
+        "www-authenticate": "Bearer",
+      },
+    });
   }
 
   try {

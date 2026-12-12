@@ -6,15 +6,15 @@ import { METRICS } from "../../../bubble/types.ts";
 import { applyFilters, NO_FILTERS, type Filters } from "../../../bubble/filters.ts";
 import { buildBubbles, labelMode } from "../../../bubble/metrics.ts";
 import { packCircles } from "../../../bubble/pack.ts";
-type Props={markets:MarketInput[];fetchedAt:number|null;stale:boolean;error:string|null};
+type Props={markets:MarketInput[];fetchedAt:number|null;stale:boolean;error:string|null;initialQuery?:string;searchedMint?:string|null};
 const W=920,H=510;
 const money=(n:number|null)=>n===null||!Number.isFinite(n)?"—":new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",notation:"compact",maximumFractionDigits:2}).format(n);
 const labels:Record<Metric,string>={volume:"24h volume",liquidity:"Liquidity",holdings:"Holdings",transfers:"Transfers",connections:"Wallet connections"};
 const PALETTE=["#9B7BFF","#35C9F4","#39D6A0","#FFB84D","#FF718D","#5F9BFF","#D77BFA","#B7D957"];
 function paletteIndex(id:string){let hash=2166136261;for(let i=0;i<id.length;i++){hash^=id.charCodeAt(i);hash=Math.imul(hash,16777619);}return (hash>>>0)%PALETTE.length;}
-export default function BubbleUniverse({markets,fetchedAt,stale,error}:Props){
+export default function BubbleUniverse({markets,fetchedAt,stale,error,initialQuery="",searchedMint=null}:Props){
  const router=useRouter();
- const [metric,setMetric]=useState<Metric>("volume"),[filters,setFilters]=useState<Filters>({...NO_FILTERS}),[selected,setSelected]=useState<string|null>(null);
+ const [metric,setMetric]=useState<Metric>("volume"),[filters,setFilters]=useState<Filters>({...NO_FILTERS,query:initialQuery}),[selected,setSelected]=useState<string|null>(null);
  const dexes=useMemo(()=>Array.from(new Set(markets.map(m=>m.dex).filter((x):x is string=>!!x))).sort(),[markets]);
  const filtered=useMemo(()=>applyFilters(markets,filters),[markets,filters]);
  const built=useMemo(()=>metric==="volume"||metric==="liquidity"?buildBubbles(filtered.rows,metric,{minR:13,maxR:49}):{bubbles:[],excluded:[]},[filtered.rows,metric]);
@@ -25,14 +25,14 @@ export default function BubbleUniverse({markets,fetchedAt,stale,error}:Props){
  const update=(p:Partial<Filters>)=>setFilters(old=>({...old,...p}));
  return <div className="bu-root">
   <section className="bu-toolbar"><div className="bu-metrics" role="group" aria-label="Bubble metric">{METRICS.map(m=><button key={m} className={metric===m?"bu-metric active":"bu-metric"} onClick={()=>{setMetric(m);setSelected(null)}}>{labels[m]}</button>)}</div>
-   <div className="bu-filters"><input aria-label="Search token, symbol or mint" value={filters.query} onChange={e=>update({query:e.target.value})} placeholder="Search token, symbol or mint…"/>
+   <form method="get" action="/bubble" className="bu-filters"><input name="ca" aria-label="Search token, symbol or mint" value={filters.query} onChange={e=>update({query:e.target.value})} placeholder="Paste Solana token mint address…" autoComplete="off" spellCheck={false}/><button className="bu-reset" type="submit">Find token</button>
     <select aria-label="DEX filter" value={filters.dex??""} onChange={e=>update({dex:e.target.value||null})}><option value="">All DEXs</option>{dexes.map(d=><option key={d}>{d}</option>)}</select>
     <input aria-label="Minimum liquidity USD" type="number" min="0" placeholder="Min liquidity $" value={filters.minLiquidityUsd??""} onChange={e=>update({minLiquidityUsd:e.target.value===""?null:Math.max(0,Number(e.target.value))})}/>
     <input aria-label="Minimum volume USD" type="number" min="0" placeholder="Min volume $" value={filters.minVolumeUsd??""} onChange={e=>update({minVolumeUsd:e.target.value===""?null:Math.max(0,Number(e.target.value))})}/>
     <select aria-label="Momentum filter" value={filters.momentum} onChange={e=>update({momentum:e.target.value as Filters["momentum"]})}><option value="all">All momentum</option><option value="positive">Positive</option><option value="negative">Negative</option></select>
-    <button className="bu-reset" onClick={()=>setFilters({...NO_FILTERS})}>Reset filters</button></div></section>
+    <button className="bu-reset" type="button" onClick={()=>{setFilters({...NO_FILTERS});window.location.href="/bubble"}}>Reset filters</button></form></section>
   <div className="bu-stats"><div><span>Visible pools</span><strong>{built.bubbles.length}</strong></div><div><span>Observed pools</span><strong>{markets.length}</strong></div><div><span>Visible liquidity</span><strong>{money(filtered.rows.reduce((s,m)=>s+(m.liquidityUsd??0),0))}</strong></div><div><span>Visible 24h volume</span><strong>{money(filtered.rows.reduce((s,m)=>s+(m.volume24hUsd??0),0))}</strong></div></div>
-  {error&&<div className="banner err" role="alert">{error}</div>}
+  {searchedMint&&<div className="banner">Showing GeckoTerminal pools indexed for mint <code style={{overflowWrap:"anywhere"}}>{searchedMint}</code>.</div>}{error&&<div className="banner err" role="alert">{error}</div>}
   {unavailable?<div className="bu-unavailable"><strong>{labels[metric]} · unavailable</strong><p>{unavailable}</p><small>No placeholder bubbles or estimated wallet data are displayed.</small></div>:
    <section className="bu-map-card"><div className="bu-map-head"><div><h2>Bubble Universe</h2><p>Glossy 3D pool spheres use stable colour identities; sphere size represents {labels[metric].toLowerCase()}.</p></div><div className="row"><span className="pill ok">Live provider data</span><button className="bu-reset" onClick={()=>router.refresh()}>Refresh data ↻</button></div></div>
     {built.bubbles.length===0?<div className="bu-empty">No pools match these filters or no usable {labels[metric].toLowerCase()} values were returned.</div>:
@@ -60,6 +60,6 @@ export default function BubbleUniverse({markets,fetchedAt,stale,error}:Props){
    <div className="bu-addresses"><div><span>Mint</span><code>{chosen.input.mint??"Not supplied by provider"}</code></div><div><span>Pool address</span><code>{chosen.input.poolAddress??"Not supplied"}</code></div></div>
    {chosen.input.mint&&<a className="btn" href={`/xray?mint=${encodeURIComponent(chosen.input.mint)}`}>Open Token X-Ray ↗</a>}
   </section>}
-  <p className="bu-footnote">Source: GeckoTerminal Solana trending pools · {fetchedAt?new Date(fetchedAt).toLocaleString():"No successful fetch"}{stale?" · STALE CACHED DATA":""}. {filtered.droppedUnknown?filtered.droppedUnknown+" rows excluded because a selected filter's data was unavailable.":"Missing provider values are never converted to zero."}</p>
+  <p className="bu-footnote">Source: GeckoTerminal Solana {searchedMint?"token pool lookup":"trending pools"} · {fetchedAt?new Date(fetchedAt).toLocaleString():"No successful fetch"}{stale?" · STALE CACHED DATA":""}. {filtered.droppedUnknown?filtered.droppedUnknown+" rows excluded because a selected filter's data was unavailable.":"Missing provider values are never converted to zero."}</p>
  </div>
 }

@@ -274,3 +274,68 @@ input:focus, button:focus-visible, a:focus-visible { outline: 2px solid var(--vi
 .bu-wallet-row strong{text-align:right;font:11px var(--mono);font-variant-numeric:tabular-nums}
 .bu-wallet-header{color:var(--muted);font-size:10px}
 @media(max-width:480px){.bu-wallet-cluster{padding:10px}.bu-wallet-bubbles{gap:8px;padding:12px 4px}.bu-wallet-row{grid-template-columns:20px minmax(0,1fr) minmax(72px,auto);gap:6px;padding:8px 6px}.bu-wallet-row code{font-size:9px}}
+
+
+/* Mobile navigation: two compact category rows, feature links below. */
+.mobile-primary-navigation { display: none; }
+@media (max-width: 900px) {
+  .side .desktop-primary-navigation { display: none !important; }
+  .side .mobile-primary-navigation { display: block; width: 100%; }
+  .side .mobile-category-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+    width: 100%;
+    padding: 0 0 8px;
+  }
+  .side .mobile-category-tab {
+    min-width: 0;
+    min-height: 28px;
+    padding: 5px 6px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: #15151e;
+    color: var(--muted);
+    font: 600 9px/1.2 var(--sans);
+    letter-spacing: .045em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .side .mobile-category-tab.active {
+    color: #eee7ff;
+    border-color: #7654bb;
+    background: #29213f;
+    box-shadow: inset 0 -2px 0 var(--violet);
+  }
+  .side .mobile-feature-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    width: 100%;
+    padding: 0 0 3px;
+  }
+  .side .mobile-feature-list .nav {
+    display: inline-flex;
+    width: auto;
+    min-height: 27px;
+    max-width: 100%;
+    padding: 5px 7px;
+    margin: 0;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    font-size: 10px;
+    line-height: 1.2;
+    white-space: normal;
+  }
+  .side .mobile-feature-list .nav.active {
+    background: #29213f;
+    border-color: #7654bb;
+    box-shadow: inset 0 -2px 0 var(--violet);
+  }
+}
+@media (max-width: 360px) {
+  .side .mobile-category-grid { gap: 4px; }
+  .side .mobile-category-tab { font-size: 8px; padding-inline: 4px; }
+  .side .mobile-feature-list .nav { font-size: 9px; }
+}

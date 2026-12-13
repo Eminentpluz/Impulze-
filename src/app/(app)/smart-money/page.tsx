@@ -22,7 +22,7 @@ export default async function SmartMoney({ searchParams }: { searchParams: Promi
       {rows.length>0&&<><p className="muted">{rows.length} indexed transfer records · newest first · Helius mainnet.</p>
         <div className="tbl-wrap"><table><thead><tr><th>Time</th><th>Type</th><th>Direction</th><th>Mint</th><th className="r">Amount</th><th>Transaction</th></tr></thead><tbody>
           {rows.map((row,i)=><tr key={row.signature+":"+i}><td>{row.blockTime?new Date(row.blockTime*1000).toLocaleString("en-US"):"—"}</td><td>{row.type}</td><td>{row.fromUserAccount===address?"OUT":row.toUserAccount===address?"IN":"RELATED"}</td><td><code>{row.mint.slice(0,5)}…{row.mint.slice(-5)}</code></td><td className="r num">{row.uiAmount??row.amount}</td><td><a href={"https://solscan.io/tx/"+encodeURIComponent(row.signature)} target="_blank" rel="noreferrer">Solscan ↗</a></td></tr>)}
-        </tbody></table></div><Provenance meta={result.meta}/></>}
+        </tbody></table></div>{result&&<Provenance meta={result.meta}/>}</>}
       <p className="muted">Smart-money scoring still requires cost basis, PnL, time-window analysis, wallet attribution and verifiable evidence. Top holders are not automatically smart money.</p>
     </section>
   </Shell>;

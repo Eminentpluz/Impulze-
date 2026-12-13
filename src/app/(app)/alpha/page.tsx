@@ -1,7 +1,7 @@
 import { createGeckoTerminal } from "../../../lib/providers/geckoterminal.ts";
 import { calculatePulse } from "../../../radar/pulse-score.ts";
 import { usdCompact,pct } from "../../../lib/format.ts";
-import { Shell,Provenance,ErrorState,Empty } from "../../../components/ui.tsx";
+import { Shell,Provenance,Empty } from "../../../components/ui.tsx";
 export const dynamic="force-dynamic";
 const terminal=createGeckoTerminal();
 const tone=(v:number|null)=>v===null||v===0?"muted":v>0?"pos":"neg";

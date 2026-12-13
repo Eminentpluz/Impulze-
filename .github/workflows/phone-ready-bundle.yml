@@ -29,6 +29,12 @@ jobs:
         continue-on-error: true
         run: npm install
 
+      - name: Generate feature status
+        id: features
+        if: steps.install.outcome == 'success'
+        continue-on-error: true
+        run: npm run features
+
       - name: Run tests
         id: tests
         if: steps.install.outcome == 'success'
@@ -54,6 +60,7 @@ jobs:
         if: always()
         env:
           INSTALL: ${{ steps.install.outcome }}
+          FEATURES: ${{ steps.features.outcome }}
           TESTS: ${{ steps.tests.outcome }}
           TYPECHECK: ${{ steps.typecheck.outcome }}
           BUILD: ${{ steps.build.outcome }}
@@ -65,6 +72,7 @@ jobs:
             echo
             echo "- Commit: `$SHA`"
             echo "- Dependency install: $INSTALL"
+            echo "- Feature status generation: $FEATURES"
             echo "- Tests: $TESTS"
             echo "- TypeScript: $TYPECHECK"
             echo "- Production build: $BUILD"
@@ -78,24 +86,35 @@ jobs:
           mkdir -p release
           cp README.md release/README.md
           cat > release/FEATURE-STATUS.md <<'EOF'
-          # Feature status snapshot
+          # Impulze feature status snapshot
 
-          This is an implementation audit snapshot, not a claim that all roadmap features are verified.
+          This is an implementation audit snapshot, not a claim that every roadmap feature is production-verified.
 
-          | Module | Current status | Evidence / limitation |
-          |---|---|---|
-          | Overview | Implemented | CoinGecko market listings/search and GeckoTerminal trending pools are integrated. |
-          | Data Health | Implemented | Provider health and freshness reporting page exists. |
-          | Pulse Radar | In progress | Live GeckoTerminal pool observations; Pulse heuristic is being corrected to exclude fabricated activity points. |
-          | Bubble Universe | Partial | Pool liquidity/volume map and mint lookup; holder history, transfers and wallet graph require indexed data. |
-          | Token X-Ray | Partial | Mint/freeze authority checks; not a complete sellability or rug-check engine. |
-          | Token DNA | Partial | Basic provider metrics; historical fingerprinting is not available. |
-          | Smart Money | Blocked | Requires indexed wallet history and defensible wallet attribution. |
-          | Market Crime Scene | Partial | Provider-signal leads only; no wallet forensics or proof of misconduct. |
-          | AI Investigation | Partial | Evidence summary from provider observations; no connected LLM or historical forensics. |
-          | Research, Ecosystem, Personal | Not started / blocked | No complete routes or backing services for the planned modules. |
-          
-          Feature-level acceptance and production verification remain outstanding. See docs/FEATURES.md and docs/ARCHITECTURE.md for the full 160-feature scope and external dependencies.
+          | Module | Status | Implemented scope | Remaining limitation |
+          |---|---|---|---|
+          | Overview | Implemented | CoinGecko global markets/search and GeckoTerminal observations | Live upstream connectivity still needs deployment testing |
+          | Data Health | Implemented | Per-provider request health and configuration visibility | Process-local, not persistent monitoring |
+          | Pulse Radar | Partial | Trending pools with transparent Pulse Score | No historical backtest or prediction |
+          | Bubble Universe | Partial | Interactive pool map, filters and top token-account cluster | Not a full holder index or wallet relationship graph |
+          | Token X-Ray | Partial | Mint/freeze authority checks | No complete sellability or rug-check engine |
+          | Token DNA | Partial | Mint lookup, pool liquidity, volume, turnover and momentum | No historical behavioural fingerprint |
+          | Smart Money | Partial | RPC recent balance-change fallback; optional Helius indexed transfers | No verified wallet attribution, PnL or cost basis |
+          | Market Crime Scene | Partial | Market anomaly leads and mint authority evidence | No proof of fraud or coordinated trading |
+          | AI Investigation | Partial | Evidence brief and optional Claude summary | Requires ANTHROPIC_API_KEY; no complete forensic index |
+          | Market Time Machine | Partial | GeckoTerminal historical OHLCV candles | No trade-level replay, GIF or MP4 export |
+          | What If Simulator | Partial | Constant-product buy impact and liquidity-shock comparison | Simplified model, not an executable quote |
+          | Alpha Hunter | Partial | New/trending pool discovery ranked by Pulse coverage | No return prediction or wallet attribution |
+          | Prediction Ledger | Partial | Browser-local forecasts and expiry hit/miss checks | Not public or server-persisted |
+          | Developer API | Partial | Read-only markets, pools, OHLCV, wallet activity, health and daily report | No API keys, quotas, webhooks or usage dashboard |
+          | Media & Reports | Partial | Daily Pulse report with CSV/JSON export | No permanent share links or social publishing |
+          | Watchlists | Partial | Browser-local token mint watchlist | No login or cross-device sync |
+          | Notifications | Partial | Manual browser-local 24h downside threshold checks | No background scheduler or push service |
+          | Integrations | Partial | Configuration-readiness dashboard | X, Telegram, Discord and attribution adapters not connected |
+          | Community Intelligence | Blocked | — | Requires X/Telegram data access and source verification |
+          | Rug Hall of Fame | Blocked | — | Requires a verified historical rug dataset and curation |
+          | Settings | Not started | — | Requires account and preference persistence |
+
+          Partial features are not production-verified. Live provider access and real browser/mobile behaviour remain separate acceptance checks.
           EOF
           cat > release/PROVIDER-DEPENDENCIES.md <<'EOF'
           # Provider dependencies
@@ -103,7 +122,11 @@ jobs:
           - CoinGecko: set server-side COINGECKO_API_KEY and COINGECKO_PLAN.
           - GeckoTerminal: public API integration; rate limits and upstream availability apply.
           - Solana mainnet RPC: set server-side SOLANA_RPC_URL to a dedicated mainnet provider for production-grade usage.
-          - Historical token transfers, wallet attribution, and complete holder histories require a suitable indexing provider. Basic Solana RPC does not provide a complete historical index.
+          - Helius: set HELIUS_API_KEY for indexed transfer history. getTransfersByAddress costs 10 credits per request and requires a paid Developer plan or higher.
+          - Anthropic: set ANTHROPIC_API_KEY and optionally ANTHROPIC_MODEL for Claude evidence analysis.
+          - Supabase: set NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY; apply migrations and verify RLS against the live project before enabling user data.
+          - Wallet attribution: select a provider with auditable labels before setting WALLET_ATTRIBUTION_API_KEY.
+          - Social/messaging: X_API_BEARER_TOKEN, TELEGRAM_BOT_TOKEN and DISCORD_BOT_TOKEN are not yet connected to live adapters.
           - Never commit .env or secret values. Copy .env.example to .env.local and add secrets locally.
           EOF
           mkdir -p release/project
@@ -119,8 +142,9 @@ jobs:
             --exclude='!.env.example' \
             --exclude='*.log'
           cp .env.example release/project/.env.example
+          if [ -f docs/FEATURE_STATUS.md ]; then cp docs/FEATURE_STATUS.md release/FEATURE-STATUS-GENERATED.md; fi
           cd release
-          zip -qr ../impulze-complete-source.zip project README.md FEATURE-VERIFICATION.md PROVIDER-DEPENDENCIES.md TEST-REPORT.md
+          zip -qr ../impulze-complete-source.zip project README.md FEATURE-VERIFICATION.md FEATURE-STATUS.md PROVIDER-DEPENDENCIES.md TEST-REPORT.md FEATURE-STATUS-GENERATED.md
           cd ..
           unzip -t impulze-complete-source.zip
 
@@ -133,6 +157,7 @@ jobs:
             impulze-complete-source.zip
             release/README.md
             release/FEATURE-STATUS.md
+            release/FEATURE-STATUS-GENERATED.md
             release/PROVIDER-DEPENDENCIES.md
             release/TEST-REPORT.md
           if-no-files-found: error

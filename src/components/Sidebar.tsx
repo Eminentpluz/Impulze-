@@ -58,7 +58,9 @@ export function Sidebar() {
             </button>
           ))}
         </div>
-        <nav className="mobile-feature-list" aria-label={`${selectedLabel} features`}>
+        <section className="mobile-feature-section" aria-label={`${selectedLabel} section`}>
+          <h4 className="mobile-feature-heading">{selectedLabel}</h4>
+          <nav className="mobile-feature-list" aria-label={`${selectedLabel} features`}>
           {selectedItems.map((item) =>
             item.href ? (
               <Link key={item.label} href={item.href} className={`nav${path === item.href ? " active" : ""}`} aria-current={path === item.href ? "page" : undefined}>{item.label}</Link>
@@ -66,7 +68,8 @@ export function Sidebar() {
               <span key={item.label} className="nav" aria-disabled="true">{item.label}<span className="soon">Soon</span></span>
             ),
           )}
-        </nav>
+          </nav>
+        </section>
       </div>
     </aside>
   );

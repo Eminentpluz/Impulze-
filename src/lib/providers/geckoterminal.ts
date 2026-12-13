@@ -1,4 +1,4 @@
-import { createHttpClient, type HttpClient, type Meta, type Result } from "../http.ts";
+import { createHttpClient, type HttpClient, type Result } from "../http.ts";
 import { trackerFor } from "../health.ts";
 import { assertSolanaAddress, isRecord, num } from "../validate.ts";
 import type { PoolDataProvider, PoolSummary } from "./types.ts";

@@ -47,6 +47,12 @@ jobs:
         continue-on-error: true
         run: npm run typecheck
 
+      - name: ESLint
+        id: lint
+        if: steps.install.outcome == 'success'
+        continue-on-error: true
+        run: npm run lint
+
       - name: Production build
         id: build
         if: steps.install.outcome == 'success'
@@ -63,6 +69,7 @@ jobs:
           FEATURES: ${{ steps.features.outcome }}
           TESTS: ${{ steps.tests.outcome }}
           TYPECHECK: ${{ steps.typecheck.outcome }}
+          LINT: ${{ steps.lint.outcome }}
           BUILD: ${{ steps.build.outcome }}
           SHA: ${{ github.sha }}
         run: |
@@ -75,6 +82,7 @@ jobs:
             echo "- Feature status generation: $FEATURES"
             echo "- Tests: $TESTS"
             echo "- TypeScript: $TYPECHECK"
+            echo "- ESLint: $LINT"
             echo "- Production build: $BUILD"
             echo
             echo "A skipped step means an earlier dependency step failed. A successful build does not prove live provider credentials or external services are configured."

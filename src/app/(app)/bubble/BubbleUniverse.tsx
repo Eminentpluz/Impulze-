@@ -10,6 +10,7 @@ import { packCircles } from "../../../bubble/pack.ts";
 import { usdPrice } from "../../../lib/format.ts";
 type Props={markets:MarketInput[];fetchedAt:number|null;stale:boolean;error:string|null;initialQuery?:string;searchedMint?:string|null};
 const W=920,H=510;
+const changeClass=(v:number|null)=>v===null||v===0?"muted":v>0?"pos":"neg";
 const money=(n:number|null)=>n===null||!Number.isFinite(n)?"—":new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",notation:"compact",maximumFractionDigits:2}).format(n);
 const labels:Record<Metric,string>={volume:"24h volume",liquidity:"Liquidity",holdings:"Holdings",transfers:"Transfers",connections:"Wallet connections"};
 const PALETTE=["#9B7BFF","#35C9F4","#39D6A0","#FFB84D","#FF718D","#5F9BFF","#D77BFA","#B7D957"];

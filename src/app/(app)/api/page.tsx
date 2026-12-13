@@ -7,6 +7,7 @@ export default function DeveloperAPI(){
       <tr><td>GET</td><td><code>/api/v1/markets?page=2&amp;per_page=50</code></td><td>Paginated markets (up to 100)</td></tr>
       <tr><td>GET</td><td><code>/api/v1/pools</code></td><td>Trending Solana DEX pools</td></tr>
       <tr><td>GET</td><td><code>/api/v1/pools?mint=SOLANA_MINT</code></td><td>Pool lookup for a token mint</td></tr>
+      <tr><td>GET</td><td><code>/api/v1/pools/POOL/ohlcv?timeframe=day&amp;limit=100</code></td><td>Historical pool OHLCV candles</td></tr>
       <tr><td>GET</td><td><code>/api/v1/health</code></td><td>Observed provider health and non-secret config status</td></tr>
       <tr><td>GET</td><td><code>/api/v1/wallets/WALLET/transfers</code></td><td>Indexed transfer history (requires Helius key)</td></tr>
       <tr><td>GET</td><td><code>/api/v1/wallets/WALLET/transfers?mint=MINT&amp;limit=50</code></td><td>Filter transfers by mint and page size</td></tr>

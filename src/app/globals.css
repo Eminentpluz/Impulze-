@@ -81,6 +81,19 @@ input:focus, button:focus-visible, a:focus-visible { outline: 2px solid var(--vi
 @media(prefers-reduced-motion:reduce){.bu-bubble{animation:none;transition:none}}
 
 
+.coin-mobile-list { display: none; }
+.coin-mobile-card { padding: 12px 0; border-bottom: 1px solid var(--border); }
+.coin-mobile-card:last-child { border-bottom: 0; }
+.coin-mobile-heading { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+.coin-rank { color: var(--muted); font: 11px var(--mono); padding-top: 2px; min-width: 24px; }
+.coin-identity { display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; min-width: 0; }
+.coin-identity strong { font-size: 13px; }
+.coin-identity small { flex-basis: 100%; color: var(--muted); font-size: 10px; overflow-wrap: anywhere; }
+.coin-mobile-metrics { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px 12px; margin: 12px 0 0 34px; }
+.coin-mobile-metrics > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.coin-mobile-metrics span { color: var(--muted); font-size: 10px; }
+.coin-mobile-metrics strong { font-size: 12px; overflow-wrap: anywhere; }
+
 /* Desktop keeps the vertical sidebar; mobile moves feature navigation into a top strip. */
 .mobile-nav-bar { display: none !important; }
 .mobile-tagline { display: none; }
@@ -219,6 +232,8 @@ input:focus, button:focus-visible, a:focus-visible { outline: 2px solid var(--vi
   .main .card { min-width: 0; padding: 12px; }
   .main .row > input[type=text] { flex: 1 1 180px; width: 100%; }
   .main .row > .btn { flex: 0 0 auto; font-size: 11px; padding: 8px 10px; }
+  .coin-desktop-table { display: none; }
+  .coin-mobile-list { display: block; }
   .tbl-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
   .tbl-wrap table { min-width: 620px; }
   .main .tbl-wrap th { font-size: 10px; padding: 6px 6px; }

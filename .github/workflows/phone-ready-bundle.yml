@@ -77,7 +77,26 @@ jobs:
         run: |
           mkdir -p release
           cp README.md release/README.md
-          cp docs/FEATURES.md release/FEATURE-VERIFICATION.md
+          cat > release/FEATURE-STATUS.md <<'EOF'
+          # Feature status snapshot
+
+          This is an implementation audit snapshot, not a claim that all roadmap features are verified.
+
+          | Module | Current status | Evidence / limitation |
+          |---|---|---|
+          | Overview | Implemented | CoinGecko market listings/search and GeckoTerminal trending pools are integrated. |
+          | Data Health | Implemented | Provider health and freshness reporting page exists. |
+          | Pulse Radar | In progress | Live GeckoTerminal pool observations; Pulse heuristic is being corrected to exclude fabricated activity points. |
+          | Bubble Universe | Partial | Pool liquidity/volume map and mint lookup; holder history, transfers and wallet graph require indexed data. |
+          | Token X-Ray | Partial | Mint/freeze authority checks; not a complete sellability or rug-check engine. |
+          | Token DNA | Partial | Basic provider metrics; historical fingerprinting is not available. |
+          | Smart Money | Blocked | Requires indexed wallet history and defensible wallet attribution. |
+          | Market Crime Scene | Partial | Provider-signal leads only; no wallet forensics or proof of misconduct. |
+          | AI Investigation | Partial | Evidence summary from provider observations; no connected LLM or historical forensics. |
+          | Research, Ecosystem, Personal | Not started / blocked | No complete routes or backing services for the planned modules. |
+          
+          Feature-level acceptance and production verification remain outstanding. See docs/FEATURES.md and docs/ARCHITECTURE.md for the full 160-feature scope and external dependencies.
+          EOF
           cat > release/PROVIDER-DEPENDENCIES.md <<'EOF'
           # Provider dependencies
 
@@ -113,7 +132,7 @@ jobs:
           path: |
             impulze-complete-source.zip
             release/README.md
-            release/FEATURE-VERIFICATION.md
+            release/FEATURE-STATUS.md
             release/PROVIDER-DEPENDENCIES.md
             release/TEST-REPORT.md
           if-no-files-found: error

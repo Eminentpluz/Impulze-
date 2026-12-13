@@ -16,6 +16,20 @@ function paletteIndex(id:string){let hash=2166136261;for(let i=0;i<id.length;i++
 export default function BubbleUniverse({markets,fetchedAt,stale,error,initialQuery="",searchedMint=null}:Props){
  const router=useRouter();
  const [metric,setMetric]=useState<Metric>("volume"),[filters,setFilters]=useState<Filters>({...NO_FILTERS,query:initialQuery}),[selected,setSelected]=useState<string|null>(null);
+ const [holderData,setHolderData]=useState<{holders:{tokenAccount:string;owner:string;amountRaw:string;uiAmount:number|null}[];supplyRaw:string|null;decimals:number|null;note:string}|null>(null);
+ const [holderLoading,setHolderLoading]=useState(false),[holderError,setHolderError]=useState<string|null>(null);
+ const [clusterOpen,setClusterOpen]=useState(false);
+ const loadWalletCluster=async()=>{
+  if(!chosen?.input.mint)return;
+  setClusterOpen(true);setHolderLoading(true);setHolderError(null);setHolderData(null);
+  try{
+   const response=await fetch(`/api/bubble/holders?mint=${encodeURIComponent(chosen.input.mint)}`,{cache:"no-store"});
+   const payload=await response.json();
+   if(!response.ok)throw new Error(typeof payload.error==="string"?payload.error:"Wallet holder data unavailable.");
+   setHolderData(payload);
+  }catch(e){setHolderError(e instanceof Error?e.message:"Wallet holder data unavailable.");}
+  finally{setHolderLoading(false);}
+ };
  const dexes=useMemo(()=>Array.from(new Set(markets.map(m=>m.dex).filter((x):x is string=>!!x))).sort(),[markets]);
  const filtered=useMemo(()=>applyFilters(markets,filters),[markets,filters]);
  const built=useMemo(()=>metric==="volume"||metric==="liquidity"?buildBubbles(filtered.rows,metric,{minR:13,maxR:49}):{bubbles:[],excluded:[]},[filtered.rows,metric]);
@@ -76,7 +90,19 @@ export default function BubbleUniverse({markets,fetchedAt,stale,error,initialQue
   {chosen&&<section className="bu-detail"><div className="bu-detail-head"><div><span className="bu-kicker">SELECTED POOL</span><h2>{chosen.input.name}</h2><p>{chosen.input.symbol} · {chosen.input.dex??"DEX not reported"}</p></div><button className="bu-reset" onClick={()=>setSelected(null)}>Close</button></div>
    <div className="bu-detail-grid">{[["Price",chosen.input.priceUsd===null?"—":usdPrice(chosen.input.priceUsd)],["Liquidity",money(chosen.input.liquidityUsd)],["24h volume",money(chosen.input.volume24hUsd)],["24h change",chosen.input.change24hPct===null?"—":`${chosen.input.change24hPct>=0?"+":""}${chosen.input.change24hPct.toFixed(2)}%`]].map(([k,v])=><div key={k}><span>{k}</span><strong>{v}</strong></div>)}</div>
    <div className="bu-addresses"><div><span>Mint</span><code>{chosen.input.mint??"Not supplied by provider"}</code></div><div><span>Pool address</span><code>{chosen.input.poolAddress??"Not supplied"}</code></div></div>
-   {chosen.input.mint&&<a className="btn" href={`/xray?mint=${encodeURIComponent(chosen.input.mint)}`}>Open Token X-Ray ↗</a>}
+   {chosen.input.mint&&<div className="row"><button className="btn" onClick={loadWalletCluster}>Explore wallet cluster ↗</button><a className="btn ghost" href={`/xray?mint=${encodeURIComponent(chosen.input.mint)}`}>Open Token X-Ray ↗</a></div>}
+   {clusterOpen&&<section className="bu-wallet-cluster">
+    <div className="bu-detail-head"><div><span className="bu-kicker">ON-CHAIN HOLDER CLUSTER</span><h2>Top holder wallets</h2><p>Each sphere represents an owner resolved from a top token account.</p></div><button className="bu-reset" onClick={()=>setClusterOpen(false)}>Close cluster</button></div>
+    {holderLoading?<p className="muted">Loading holder accounts from Solana mainnet…</p>:holderError?<div className="banner err">{holderError}</div>:holderData&&<>
+     <div className="bu-wallet-bubbles">{holderData.holders.map((h,i)=><button key={h.tokenAccount} className="bu-wallet-bubble" style={{"--wallet-color":PALETTE[i%PALETTE.length],"--wallet-size":`${Math.max(58,Math.min(112,58+(Math.log10(Math.max(1,h.uiAmount??1))*9)))}px`} as React.CSSProperties} title={h.owner} onClick={()=>GenUI?.openUrl?.(`https://solscan.io/account/${h.owner}`)}>
+      <span>{h.uiAmount===null?"—":h.uiAmount.toLocaleString(undefined,{maximumFractionDigits:3})}</span><small>Wallet {i+1}</small>
+     </button>)}</div>
+     <div className="bu-wallet-table"><div className="bu-wallet-row bu-wallet-header"><span>#</span><span>Owner wallet</span><span>Token amount</span></div>
+      {holderData.holders.map((h,i)=><div className="bu-wallet-row" key={h.tokenAccount}><span>{i+1}</span><code>{h.owner}</code><strong>{h.uiAmount===null?"—":h.uiAmount.toLocaleString(undefined,{maximumFractionDigits:6})}</strong></div>)}
+     </div>
+     <p className="bu-footnote">{holderData.note} · Source: {holderData.source??"Solana mainnet RPC"}</p>
+    </>}
+   </section>}
   </section>}
   <p className="bu-footnote">Source: GeckoTerminal Solana {searchedMint?"token pool lookup":"trending pools"} · {fetchedAt?new Date(fetchedAt).toLocaleString():"No successful fetch"}{stale?" · STALE CACHED DATA":""}. {filtered.droppedUnknown?filtered.droppedUnknown+" rows excluded because a selected filter's data was unavailable.":"Missing provider values are never converted to zero."}</p>
  </div>

@@ -6,7 +6,7 @@ export interface XRayIntel {
   liquidityChecks: Check[];
   extensionChecks: Check[];
   creatorChecks: Check[];
-  holders: { owner: string; amount: number; sharePct: number }[];
+  holders: { owner: string; ownerResolved: boolean; amount: number; sharePct: number }[];
   pools: { name: string; liquidityUsd: number; volume24hUsd: number }[];
   extensions: string[];
   deployerCandidate: string | null;
@@ -15,7 +15,7 @@ export interface XRayIntel {
 }
 
 type RpcEnvelope = { result?: unknown; error?: { message?: string } };
-const TOKEN_2022 = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
+const TOKEN_2022 = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";\nconst SPL_TOKEN = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
 
 async function rpc(url: string, method: string, params: unknown[]): Promise<unknown> {
   const response = await fetch(url, {
@@ -45,7 +45,7 @@ export async function loadXRayIntel(mint: string, rpcUrl: string): Promise<XRayI
   const limitations = [
     "Largest-account data covers only the top 20 token accounts, not every holder; pools, exchanges and program accounts may be included.",
     "GeckoTerminal liquidity is a live pool snapshot. It does not prove LP tokens are locked or burned.",
-    "A mint-creation fee payer is only a deployer candidate, not verified creator attribution or a complete wallet-history investigation.",
+    "The oldest fee payer in the sampled mint-signature history is not necessarily the creator and is not verified attribution or a complete wallet-history investigation.",
     "No transaction-level honeypot or sellability simulation is performed.",
     "Token-2022 extension data is reported only when the RPC returns parsed extension metadata; unsupported or unparsed extensions remain unverified.",
   ];

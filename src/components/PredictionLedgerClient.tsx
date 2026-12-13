@@ -1,4 +1,5 @@
 "use client";
+import type { FormEvent } from "react";
 import {useEffect,useState} from "react";
 type Forecast={id:string;mint:string;direction:"above"|"below";targetPrice:number;entryPrice:number;entryAt:number;expiresAt:number;note:string;currentPrice:number|null;checkedAt:number|null;outcome:"open"|"hit"|"miss"|"unverified"};
 const KEY="impulze.prediction-ledger.v1";
@@ -9,7 +10,7 @@ export function PredictionLedgerClient(){
   const [ready,setReady]=useState(false),[loading,setLoading]=useState(false),[message,setMessage]=useState("");
   useEffect(()=>{try{const raw=localStorage.getItem(KEY);if(raw){const data:unknown=JSON.parse(raw);if(Array.isArray(data))setRows(data.filter((v):v is Forecast=>!!v&&typeof v==="object"&&typeof v.id==="string"&&typeof v.mint==="string"&&typeof v.entryPrice==="number"));}}catch{setMessage("Saved ledger could not be read.");}setReady(true);},[]);
   useEffect(()=>{if(ready)localStorage.setItem(KEY,JSON.stringify(rows));},[rows,ready]);
-  async function add(e:React.FormEvent){
+  async function add(e:FormEvent){
     e.preventDefault();const address=mint.trim(),price=Number(target),deadline=new Date(expires).getTime();
     if(!validAddress(address)){setMessage("Enter a valid Solana token mint.");return;}
     if(!Number.isFinite(price)||price<=0){setMessage("Enter a target price greater than zero.");return;}
@@ -35,7 +36,7 @@ export function PredictionLedgerClient(){
         const pool=[...(payload.data??[])].sort((a,b)=>(b.liquidityUsd??0)-(a.liquidityUsd??0))[0],price=pool?.priceUsd??null;
         if(!response.ok||!payload.ok||price===null||!Number.isFinite(price)){updates.set(row.id,{price:null,at:Date.now(),outcome:row.outcome==="open"&&Date.now()>=row.expiresAt?"unverified":row.outcome});continue;}
         let outcome=row.outcome;
-        if(outcome==="open"&&Date.now()>=row.expiresAt)outcome=row.direction==="above"?(price>=row.targetPrice?"hit":"miss"):(price<=row.targetPrice?"hit":"miss");
+        if((outcome==="open"||outcome==="unverified")&&Date.now()>=row.expiresAt)outcome=row.direction==="above"?(price>=row.targetPrice?"hit":"miss"):(price<=row.targetPrice?"hit":"miss");
         updates.set(row.id,{price,at:Date.now(),outcome});
       }catch{updates.set(row.id,{price:null,at:Date.now(),outcome:row.outcome});}
     }

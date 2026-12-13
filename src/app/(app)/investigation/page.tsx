@@ -1,4 +1,27 @@
-import {createGeckoTerminal} from "../../../lib/providers/geckoterminal.ts";import {usdCompact,pct} from "../../../lib/format.ts";import {Shell,Provenance,ErrorState} from "../../../components/ui.tsx";
-export const dynamic="force-dynamic";const terminal=createGeckoTerminal();
-export default async function Investigation(){let r:any=null,error="";try{r=await terminal.trendingPools();}catch(e){error=e instanceof Error?e.message:"Provider unavailable";}const rows=r?.data??[];const leader=[...rows].sort((a:any,b:any)=>(b.volume24hUsd??0)-(a.volume24hUsd??0))[0];
-return <Shell title="AI Investigation" sub="Evidence-first market investigation generated from live provider observations."><section className="card"><h2>Market evidence brief</h2>{error?<ErrorState source="GeckoTerminal" error={new Error(error)}/>:!leader?<p className="muted">No provider observations available for this request.</p>:<><p>Impulze currently observes <strong>{rows.length}</strong> GeckoTerminal Solana pools in this response. The largest reported 24h volume belongs to <strong>{leader.name}</strong> at <strong>{usdCompact(leader.volume24hUsd)}</strong>, with listed liquidity of <strong>{usdCompact(leader.liquidityUsd)}</strong> and reported 24h price change of <strong>{pct(leader.change24hPct)}</strong>.</p><p className="muted">Evidence source: GeckoTerminal pool observations. This brief does not establish wallet attribution, coordinated trading, fraud or criminal activity. Provider coverage and freshness limit confidence.</p><div className="tbl-wrap"><table><thead><tr><th>Observed pool</th><th className="r">Liquidity</th><th className="r">Volume</th><th className="r">24h</th></tr></thead><tbody>{rows.slice(0,10).map((p:any)=><tr key={p.address}><td>{p.name}</td><td className="r num">{usdCompact(p.liquidityUsd)}</td><td className="r num">{usdCompact(p.volume24hUsd)}</td><td className="r num">{pct(p.change24hPct)}</td></tr>)}</tbody></table></div></>}{r&&<Provenance meta={r.meta}/>}</section></Shell>;}
+import {createGeckoTerminal} from "../../../lib/providers/geckoterminal.ts";
+import {loadConfig} from "../../../lib/env.ts";
+import {createSolanaRpc} from "../../../lib/providers/solana-rpc.ts";
+import {runTokenXRay} from "../../../engines/risk/xray.ts";
+import {usdCompact,pct} from "../../../lib/format.ts";
+import {Shell,Provenance,ErrorState,Empty} from "../../../components/ui.tsx";
+export const dynamic="force-dynamic";
+const terminal=createGeckoTerminal(),cfg=loadConfig(),rpc=createSolanaRpc({url:cfg.solanaRpcUrl,isPublicDefault:cfg.solanaRpcIsPublicDefault});
+export default async function Investigation({searchParams}:{searchParams:Promise<{mint?:string}>}){
+  const mint=((await searchParams).mint??"").trim();
+  let result:Awaited<ReturnType<typeof terminal.trendingPools>>|null=null,error="";
+  try{result=mint?await terminal.tokenPools(mint):await terminal.trendingPools();}catch(e){error=e instanceof Error?e.message:"Provider unavailable";}
+  const rows=result?.data??[],leader=[...rows].sort((a,b)=>(b.volume24hUsd??0)-(a.volume24hUsd??0))[0];
+  const xray=mint?await runTokenXRay(rpc,mint):null;
+  return <Shell title="AI Investigation" sub="Evidence-first investigation from live market and on-chain observations.">
+    <section className="card"><h2>Investigation brief</h2>
+      <form method="get" className="row"><input name="mint" type="text" defaultValue={mint} placeholder="Optional Solana token mint" aria-label="Token mint" spellCheck={false}/><button className="btn" type="submit">Investigate</button>{mint&&<a className="btn ghost" href="/investigation">Market brief</a>}</form>
+      {error?<ErrorState source="GeckoTerminal" error={new Error(error)}/>:!leader?<Empty>No provider observations available for this investigation.</Empty>:<>
+        <p>Impulze currently observes <strong>{rows.length}</strong> GeckoTerminal Solana pools in this response. The highest reported 24h volume belongs to <strong>{leader.name}</strong> at <strong>{usdCompact(leader.volume24hUsd)}</strong>, with listed liquidity of <strong>{usdCompact(leader.liquidityUsd)}</strong> and reported 24h price change of <strong>{pct(leader.change24hPct)}</strong>.</p>
+        <div className="tbl-wrap"><table><thead><tr><th>Observed pool</th><th>DEX</th><th className="r">Liquidity</th><th className="r">Volume</th><th className="r">24h</th></tr></thead><tbody>{rows.slice(0,10).map(p=><tr key={p.address}><td>{p.name}</td><td>{p.dex??"—"}</td><td className="r num">{usdCompact(p.liquidityUsd)}</td><td className="r num">{usdCompact(p.volume24hUsd)}</td><td className={`r num ${p.change24hPct===null||p.change24hPct===0?"muted":p.change24hPct>0?"pos":"neg"}`}>{pct(p.change24hPct)}</td></tr>)}</tbody></table></div>
+      </>}
+      {result&&<Provenance meta={result.meta}/>}
+      {mint&&xray&&<div className="card"><h3>On-chain authority evidence</h3>{xray.ok?<><ul>{xray.report.checks.map(check=><li key={check.id}><strong>{check.label}: {check.status}</strong> · {check.evidence}</li>)}</ul><Provenance meta={xray.meta}/><p className="muted">Authority checks do not test sellability, liquidity locks, holder distribution, creator history or coordinated wallets.</p></>:<p className="muted">Authority scan unavailable: {xray.message}</p>}</div>}
+      <p className="muted">This build produces deterministic evidence summaries. It does not yet use an LLM to generate natural-language conclusions. Evidence source: GeckoTerminal and Solana RPC. No fraud or criminal conduct is inferred from market movement alone.</p>
+    </section>
+  </Shell>;
+}

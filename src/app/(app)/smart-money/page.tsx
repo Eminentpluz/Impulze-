@@ -5,12 +5,12 @@ import { Shell, Provenance, ErrorState, Empty } from "../../../components/ui.tsx
 export const dynamic = "force-dynamic";
 const cfg=loadConfig();
 const rpc=createSolanaRpc({url:cfg.solanaRpcUrl,isPublicDefault:cfg.solanaRpcIsPublicDefault});
-export default async function SmartMoney({searchParams}:{searchParams:Promise<{address?:string;mint?:string}>}){
-  const params=await searchParams,address=(params.address??"").trim(),mint=(params.mint??"").trim();
+export default async function SmartMoney({searchParams}:{searchParams:Promise<{address?:string;mint?:string;cursor?:string}>}){
+  const params=await searchParams,address=(params.address??"").trim(),mint=(params.mint??"").trim(),cursor=(params.cursor??"").trim();
   let heliusResult:Awaited<ReturnType<ReturnType<typeof createHeliusTransfers>["getTransfersByAddress"]>>|null=null;
   let rpcResult:Awaited<ReturnType<typeof rpc.getWalletActivity>>|null=null,error="";
   if(address){
-    if(cfg.heliusApiKey){try{heliusResult=await createHeliusTransfers(cfg.heliusApiKey).getTransfersByAddress(address,{limit:50,...(mint?{mint}:{})});}catch(e){error=e instanceof Error?e.message:"Helius request failed";}}
+    if(cfg.heliusApiKey){try{heliusResult=await createHeliusTransfers(cfg.heliusApiKey).getTransfersByAddress(address,{limit:100,...(mint?{mint}:{}),...(cursor?{paginationToken:cursor}:{})});}catch(e){error=e instanceof Error?e.message:"Helius request failed";}}
     if(!heliusResult){try{rpcResult=await rpc.getWalletActivity(address,10);}catch(e){if(!error)error=e instanceof Error?e.message:"Solana RPC request failed";}}
   }
   const transfers=heliusResult?.data.data??[],activity=rpcResult?.data??[];
@@ -26,7 +26,7 @@ export default async function SmartMoney({searchParams}:{searchParams:Promise<{a
       {!address&&<Empty>Enter a wallet address to inspect recent on-chain activity.</Empty>}
       {address&&heliusResult&&<><h3>Indexed transfers · {transfers.length}</h3><div className="tbl-wrap"><table><thead><tr><th>Time</th><th>Type</th><th>Direction</th><th>Mint</th><th className="r">Amount</th><th>Transaction</th></tr></thead><tbody>
         {transfers.map((row,i)=><tr key={row.signature+":"+i}><td>{row.blockTime?new Date(row.blockTime*1000).toLocaleString("en-US"):"—"}</td><td>{row.type}</td><td>{row.fromUserAccount===address?"OUT":row.toUserAccount===address?"IN":"RELATED"}</td><td><code>{row.mint.slice(0,5)}…{row.mint.slice(-5)}</code></td><td className="r num">{row.uiAmount??row.amount}</td><td><a href={"https://solscan.io/tx/"+encodeURIComponent(row.signature)} target="_blank" rel="noreferrer">Solscan ↗</a></td></tr>)}
-      </tbody></table></div><Provenance meta={heliusResult.meta}/></>}
+      </tbody></table></div><Provenance meta={heliusResult.meta}/>{heliusResult.data.paginationToken&&<a className="btn ghost" href={"/smart-money?address="+encodeURIComponent(address)+(mint?"&mint="+encodeURIComponent(mint):"")+"&cursor="+encodeURIComponent(heliusResult.data.paginationToken)}>Load next 100 transfers ↗</a>}</>}
       {address&&rpcResult&&<><h3>Recent transaction balance changes · {activity.length}</h3>{activity.length===0?<Empty>No recent token balance changes were found in the returned signatures.</Empty>:<div className="tbl-wrap"><table><thead><tr><th>Time</th><th>Signature</th><th>Token balance changes</th><th className="r">SOL delta</th><th>Status</th></tr></thead><tbody>
         {activity.map(row=><tr key={row.signature}><td>{row.blockTime?new Date(row.blockTime*1000).toLocaleString("en-US"):"—"}</td><td><a href={"https://solscan.io/tx/"+encodeURIComponent(row.signature)} target="_blank" rel="noreferrer">{row.signature.slice(0,8)}… ↗</a></td><td>{row.tokenChanges.length?row.tokenChanges.map(change=><div key={change.mint}><code>{change.mint.slice(0,5)}…{change.mint.slice(-5)}</code> <strong className={change.delta.startsWith("-")?"neg":"pos"}>{change.delta}</strong></div>):"No owner-attributed token balance delta"}</td><td className="r num">{row.nativeLamportsDelta??"—"}</td><td>{row.status}</td></tr>)}
       </tbody></table></div>}<Provenance meta={rpcResult.meta}/></>}

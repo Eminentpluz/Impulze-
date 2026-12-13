@@ -34,16 +34,24 @@ export async function GET(request: Request) {
     const accounts = addresses.length
       ? await rpc(url, "getMultipleAccounts", [addresses, { encoding: "jsonParsed" }]) as { value?: { data?: { parsed?: { info?: { owner?: string } } } } | null }[]
       : [];
-    const holders = rows.map((row, index) => {
+    const ownerTotals = new Map<string, { tokenAccount: string; owner: string; amountRaw: bigint; uiAmount: number | null }>();
+    rows.forEach((row, index) => {
       const account = accounts[index];
       const owner = account?.value?.data?.parsed?.info?.owner;
-      return {
-        tokenAccount: row.address ?? null,
-        owner: typeof owner === "string" ? owner : null,
-        amountRaw: row.amount ?? "0",
-        uiAmount: typeof row.uiAmount === "number" ? row.uiAmount : null,
-      };
-    }).filter((row) => row.owner !== null);
+      if (typeof owner !== "string" || typeof row.address !== "string") return;
+      const current = ownerTotals.get(owner);
+      ownerTotals.set(owner, {
+        tokenAccount: current?.tokenAccount ?? row.address,
+        owner,
+        amountRaw: (current?.amountRaw ?? 0n) + BigInt(row.amount ?? "0"),
+        uiAmount: current?.uiAmount === null || current?.uiAmount === undefined || typeof row.uiAmount !== "number"
+          ? (typeof row.uiAmount === "number" ? row.uiAmount : current?.uiAmount ?? null)
+          : current.uiAmount + row.uiAmount,
+      });
+    });
+    const holders = [...ownerTotals.values()]
+      .map((row) => ({ ...row, amountRaw: row.amountRaw.toString() }))
+      .sort((a, b) => (BigInt(a.amountRaw) > BigInt(b.amountRaw) ? -1 : BigInt(a.amountRaw) < BigInt(b.amountRaw) ? 1 : 0));
     const supplyValue = supply as { amount?: string; decimals?: number } | undefined;
     return NextResponse.json({
       mint,

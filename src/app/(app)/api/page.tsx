@@ -9,12 +9,12 @@ export default function DeveloperAPI(){
       <tr><td>GET</td><td><code>/api/v1/pools?mint=SOLANA_MINT</code></td><td>Pool lookup for a token mint</td></tr>
       <tr><td>GET</td><td><code>/api/v1/pools/POOL/ohlcv?timeframe=day&amp;limit=100</code></td><td>Historical pool OHLCV candles</td></tr>
       <tr><td>GET</td><td><code>/api/v1/health</code></td><td>Observed provider health and non-secret config status</td></tr>
-      <tr><td>GET</td><td><code>/api/v1/wallets/WALLET/transfers</code></td><td>Indexed transfer history (requires Helius key)</td></tr>
+      <tr><td>GET</td><td><code>/api/v1/wallets/WALLET/transfers</code></td><td>Wallet activity (Helius indexed history or limited RPC fallback)</td></tr>
       <tr><td>GET</td><td><code>/api/v1/wallets/WALLET/transfers?mint=MINT&amp;limit=50</code></td><td>Filter transfers by mint and page size</td></tr>
     </tbody></table></div></section>
     <section className="card"><h2>Response contract</h2>
       <p>Market and pool endpoints return <code>ok</code>, <code>source</code>, <code>fetchedAt</code>, <code>cached</code>, <code>stale</code> and <code>data</code>. Provider failures return an explicit error instead of fabricated data. Wallet transfer requests return a cursor when more records are available.</p>
-      <p className="muted">This is an unauthenticated preview, not a production API product. API keys for Impulze customers, per-user quotas, usage analytics, webhooks, signed requests and uptime guarantees are not implemented. Wallet transfer history requires a server-side HELIUS_API_KEY and an eligible Helius plan.</p>
+      <p className="muted">This is an unauthenticated preview, not a production API product. API keys for Impulze customers, per-user quotas, usage analytics, webhooks, signed requests and uptime guarantees are not implemented. With HELIUS_API_KEY, wallet history uses Helius indexed transfers and pagination. Without it, the endpoint falls back to up to 10 recent standard-RPC transactions and token-balance deltas. The fallback is not a complete transfer history.</p>
       <p><a href="/api/v1/markets">Try markets ↗</a> · <a href="/api/v1/pools">Try Solana pools ↗</a> · <a href="/api/v1/health">Try health ↗</a></p>
     </section>
   </Shell>;

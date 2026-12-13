@@ -3,13 +3,15 @@
   "version": "0.1.0",
   "private": true,
   "description": "Solana intelligence platform - Intelligence beyond the charts.",
-  "engines": { "node": ">=22.18" },
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "lint": "next lint",
+    "lint": "eslint src test scripts --ext .js,.mjs,.ts,.tsx",
     "test": "node --test \"test/*.test.ts\"",
     "features": "node scripts/gen-features.mjs"
   },
@@ -24,6 +26,8 @@
     "@types/node": "^22.10.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
-    "typescript": "^5.7.0"
+    "typescript": "^5.7.0",
+    "eslint": "^8.57.1",
+    "eslint-config-next": "15.5.29"
   }
 }

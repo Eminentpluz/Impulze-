@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHttpClient } from "../src/lib/http.ts";
-import { createSolanaRpc, parseMintAccount } from "../src/lib/providers/solana-rpc.ts";
+import { createSolanaRpc, parseMintAccount, parseWalletActivity } from "../src/lib/providers/solana-rpc.ts";
 import { evaluateMint, runTokenXRay } from "../src/engines/risk/xray.ts";
 import { loadMarketOverview } from "../src/engines/market/overview.ts";
 import { isSolanaAddress } from "../src/lib/validate.ts";
@@ -73,4 +73,36 @@ test("config never defaults secrets and flags the public RPC", () => {
   assert.equal(c.coingeckoKey, null);
   assert.equal(c.solanaRpcIsPublicDefault, true);
   assert.equal(loadConfig({ SOLANA_RPC_URL: "https://x", COINGECKO_PLAN: "pro" }).coingeckoPlan, "pro");
+});
+
+
+test("RPC wallet activity derives token balance deltas with transaction evidence", () => {
+  const wallet="11111111111111111111111111111111";
+  const mint="So11111111111111111111111111111111111111112";
+  const tx={result:{
+    slot:123,blockTime:1_700_000_000,transaction:{message:{accountKeys:[{pubkey:wallet}]}},
+    meta:{err:null,fee:5000,preBalances:[1_000_000_000],postBalances:[999_995_000],
+      preTokenBalances:[{accountIndex:1,mint,owner:wallet,uiTokenAmount:{amount:"100",decimals:2}}],
+      postTokenBalances:[{accountIndex:1,mint,owner:wallet,uiTokenAmount:{amount:"150",decimals:2}}]},
+  }};
+  const activity=parseWalletActivity(tx,wallet,"signature");
+  assert.equal(activity?.status,"success");
+  assert.equal(activity?.nativeLamportsDelta,"-5000");
+  assert.deepEqual(activity?.tokenChanges,[{mint,delta:"0.5",decimals:2}]);
+});
+
+test("RPC wallet activity endpoint requests signatures then parses recent transactions", async () => {
+  const wallet="11111111111111111111111111111111";
+  const mint="So11111111111111111111111111111111111111112";
+  const fetchImpl=(async(_url:string,init:RequestInit)=>{
+    const body=JSON.parse(String(init.body)) as {method:string};
+    const payload=body.method==="getSignaturesForAddress"?[{signature:"signature"}]:{
+      result:{slot:1,blockTime:1,transaction:{message:{accountKeys:[{pubkey:wallet}]}},meta:{err:null,fee:1,preBalances:[10],postBalances:[9],preTokenBalances:[],postTokenBalances:[{accountIndex:1,mint,owner:wallet,uiTokenAmount:{amount:"7",decimals:0}}]}}
+    };
+    return new Response(JSON.stringify(payload),{status:200,headers:{"content-type":"application/json"}});
+  }) as typeof fetch;
+  const http=createHttpClient({source:"solana-rpc",baseUrl:"https://rpc.test",fetchImpl,sleep:async()=>{}});
+  const result=await createSolanaRpc({url:"https://rpc.test",isPublicDefault:false},http).getWalletActivity(wallet,5);
+  assert.equal(result.data.length,1);
+  assert.equal(result.data[0]?.tokenChanges[0]?.delta,"7");
 });

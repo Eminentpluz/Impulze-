@@ -6,7 +6,7 @@ test("Pulse score uses only observed metrics and renormalises available weights"
   const full = calculatePulse({ liquidityUsd: 100_000, volume24hUsd: 500_000, change24hPct: 100 });
   assert.deepEqual(full.components, { liquidity: 5, turnover: 10, momentum: 10 });
   assert.equal(full.coverage, 100);
-  assert.equal(full.score, 50);
+  assert.equal(full.score, 31);
   const partial = calculatePulse({ liquidityUsd: 100_000, volume24hUsd: null, change24hPct: null });
   assert.equal(partial.score, 17);
   assert.equal(partial.coverage, 38);

@@ -117,7 +117,8 @@ jobs:
           | Media & Reports | Partial | Daily Pulse report with CSV/JSON export | No permanent share links or social publishing |
           | Watchlists | Partial | Browser-local token mint watchlist | No login or cross-device sync |
           | Notifications | Partial | Manual browser-local 24h downside threshold checks | No background scheduler or push service |
-          | Integrations | Partial | Configuration-readiness dashboard | X, Telegram, Discord and attribution adapters not connected |
+          | Narrative Radar | Partial | Recent public X search and engagement sample | No historical spike detection, Telegram ingestion or on-chain correlation |
+          | Integrations | Partial | Configuration-readiness dashboard | Telegram, Discord and attribution adapters not connected |
           | Community Intelligence | Blocked | — | Requires X/Telegram data access and source verification |
           | Rug Hall of Fame | Blocked | — | Requires a verified historical rug dataset and curation |
           | Settings | Not started | — | Requires account and preference persistence |
@@ -134,7 +135,8 @@ jobs:
           - Anthropic: set ANTHROPIC_API_KEY and optionally ANTHROPIC_MODEL for Claude evidence analysis.
           - Supabase: set NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY; apply migrations and verify RLS against the live project before enabling user data.
           - Wallet attribution: select a provider with auditable labels before setting WALLET_ATTRIBUTION_API_KEY.
-          - Social/messaging: X_API_BEARER_TOKEN, TELEGRAM_BOT_TOKEN and DISCORD_BOT_TOKEN are not yet connected to live adapters.
+          - X: set X_API_BEARER_TOKEN for recent public search; mention spikes and historical on-chain correlation are not implemented.
+          - Telegram/Discord: set TELEGRAM_BOT_TOKEN and DISCORD_BOT_TOKEN only after configuring bot access; live ingestion and delivery adapters are not implemented.
           - Never commit .env or secret values. Copy .env.example to .env.local and add secrets locally.
           EOF
           mkdir -p release/project

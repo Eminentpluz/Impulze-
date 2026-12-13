@@ -6,7 +6,7 @@ export interface XRayIntel {
   liquidityChecks: Check[];
   extensionChecks: Check[];
   creatorChecks: Check[];
-  holders: { owner: string; ownerResolved: boolean; amount: number; sharePct: number }[];
+  holders: { owner: string; ownerResolved: boolean; amount: string; sharePct: number }[];
   pools: { name: string; liquidityUsd: number; volume24hUsd: number }[];
   extensions: string[];
   deployerCandidate: string | null;
@@ -36,7 +36,7 @@ function record(value: unknown): Record<string, unknown> | null {
   return typeof value === "object" && value !== null && !Array.isArray(value) ? value as Record<string, unknown> : null;
 }
 
-function check(id: string, label: string, status: Check["status"], evidence: string, source: string): Check {
+function formatUnits(raw: bigint, decimals: number): string {\n  if (decimals <= 0) return raw.toString();\n  const digits = raw.toString().padStart(decimals + 1, "0");\n  const whole = digits.slice(0, -decimals);\n  const fraction = digits.slice(-decimals).replace(/0+$/, "");\n  return fraction ? `${whole}.${fraction}` : whole;\n}\n\nfunction check(id: string, label: string, status: Check["status"], evidence: string, source: string): Check {
   return { id, label, status, evidence, source };
 }
 
@@ -88,7 +88,7 @@ export async function loadXRayIntel(mint: string, rpcUrl: string): Promise<XRayI
       const info = record(parsed?.info);
       const ownerResolved = typeof info?.owner === "string";
       const owner = ownerResolved ? info.owner as string : typeof row.address === "string" ? row.address : "unknown";
-      const amount = Number(raw) / (10 ** decimals);
+      const amount = formatUnits(raw, decimals);
       return { owner, ownerResolved, amount, sharePct: Number((raw * 1_000_000n) / supplyRaw) / 10_000 };
     }).sort((a,b) => b.sharePct-a.sharePct);
     const top10 = holders.slice(0,10).reduce((sum,row)=>sum+row.sharePct,0);

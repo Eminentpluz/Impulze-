@@ -5,6 +5,7 @@ import { calculatePulse } from "../../../radar/pulse-score.ts";
 
 export const dynamic = "force-dynamic";
 const terminal = createGeckoTerminal();
+const changeClass = (v: number | null) => v === null || v === 0 ? "muted" : v > 0 ? "pos" : "neg";
 
 export default async function PulseRadar() {
   let result: Awaited<ReturnType<typeof terminal.trendingPools>> | null = null;
@@ -40,7 +41,7 @@ export default async function PulseRadar() {
                   <td className="r num">{pool.pulse.coverage}%</td>
                   <td className="r num">{usdCompact(pool.liquidityUsd)}</td>
                   <td className="r num">{usdCompact(pool.volume24hUsd)}</td>
-                  <td className="r num">{pct(pool.change24hPct)}</td>
+                  <td className={`r num ${changeClass(pool.change24hPct)}`}>{pct(pool.change24hPct)}</td>
                   <td><a href={pool.baseTokenAddress ? "/xray?mint=" + encodeURIComponent(pool.baseTokenAddress) : "/dna"}>Open X-Ray ↗</a></td>
                 </tr>
               ))}</tbody>

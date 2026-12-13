@@ -36,7 +36,15 @@ function record(value: unknown): Record<string, unknown> | null {
   return typeof value === "object" && value !== null && !Array.isArray(value) ? value as Record<string, unknown> : null;
 }
 
-function formatUnits(raw: bigint, decimals: number): string {\n  if (decimals <= 0) return raw.toString();\n  const digits = raw.toString().padStart(decimals + 1, "0");\n  const whole = digits.slice(0, -decimals);\n  const fraction = digits.slice(-decimals).replace(/0+$/, "");\n  return fraction ? `${whole}.${fraction}` : whole;\n}\n\nfunction check(id: string, label: string, status: Check["status"], evidence: string, source: string): Check {
+function formatUnits(raw: bigint, decimals: number): string {
+  if (decimals <= 0) return raw.toString();
+  const digits = raw.toString().padStart(decimals + 1, "0");
+  const whole = digits.slice(0, -decimals);
+  const fraction = digits.slice(-decimals).replace(/0+$/, "");
+  return fraction ? `${whole}.${fraction}` : whole;
+}
+
+function check(id: string, label: string, status: Check["status"], evidence: string, source: string): Check {
   return { id, label, status, evidence, source };
 }
 

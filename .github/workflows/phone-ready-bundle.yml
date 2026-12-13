@@ -142,7 +142,7 @@ jobs:
             --exclude='!.env.example' \
             --exclude='*.log'
           cp .env.example release/project/.env.example
-          if [ -f docs/FEATURE_STATUS.md ]; then cp docs/FEATURE_STATUS.md release/FEATURE-STATUS-GENERATED.md; fi
+          if [ -f docs/FEATURE_STATUS.md ]; then cp docs/FEATURE_STATUS.md release/FEATURE-STATUS-GENERATED.md; else cp release/FEATURE-STATUS.md release/FEATURE-STATUS-GENERATED.md; fi
           cd release
           zip -qr ../impulze-complete-source.zip project README.md FEATURE-VERIFICATION.md FEATURE-STATUS.md PROVIDER-DEPENDENCIES.md TEST-REPORT.md FEATURE-STATUS-GENERATED.md
           cd ..

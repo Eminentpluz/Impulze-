@@ -15,6 +15,8 @@ export async function GET() {
       coingeckoPlan: cfg.coingeckoPlan,
       dedicatedSolanaRpcConfigured: !cfg.solanaRpcIsPublicDefault,
       heliusApiKeyConfigured: Boolean(cfg.heliusApiKey),
+      anthropicApiKeyConfigured: Boolean(cfg.anthropicApiKey),
+      anthropicModel: cfg.anthropicModel,
     },
     note: "Health reflects requests handled by this server process. Unknown means no request has been observed; it does not mean operational.",
   }, { headers: { "Cache-Control": "no-store" } });

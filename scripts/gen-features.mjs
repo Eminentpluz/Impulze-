@@ -17,5 +17,5 @@ CATEGORIES.forEach(([cat, items], ci) => {
 });
 if (n !== 160) { console.error(`Expected 160 features, found ${n}`); process.exit(1); }
 out.splice(4, 0, `**Total: ${n}.** ` + Object.entries(counts).map(([k, v]) => `${k}: ${v}`).join(" | "), "");
-writeFileSync(new URL("../docs/FEATURES.md", import.meta.url), out.join("\n"));
-console.log(`docs/FEATURES.md written (${n} features)`, counts);
+writeFileSync(new URL("../docs/FEATURE_STATUS.md", import.meta.url), out.join("\n"));
+console.log(`docs/FEATURE_STATUS.md written (${n} features)`, counts);

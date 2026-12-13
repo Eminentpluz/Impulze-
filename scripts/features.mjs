@@ -62,6 +62,7 @@ export const STATUS = {
   97: { s: "IMPLEMENTED", files: "src/lib/health.ts, src/app/(app)/status/page.tsx, src/app/api/v1/health/route.ts", note: "RPC health appears after an RPC request; live provider verification still required." },
   98: { s: "IN PROGRESS", files: "src/components/ui.tsx, src/app/api/v1/health/route.ts", note: "Per-response fetched time and stale flags; no persistent global freshness history." },
   99: { s: "IN PROGRESS", files: "src/radar/pulse-score.ts, src/app/(app)/radar/page.tsx", note: "Pulse coverage reports observed metric availability; not full network coverage." },
+  107:{ s: "IN PROGRESS", files: "src/app/(app)/narrative-radar/page.tsx, src/app/api/v1/narrative/search/route.ts, src/lib/providers/x.ts", note: "Recent public X search and engagement sample; no historical spike detection, Telegram ingestion or on-chain correlation." },
   104:{ s: "IN PROGRESS", files: "src/app/(app)/integrations/page.tsx, src/lib/env.ts", note: "Readiness dashboard reports secret presence only; social, attribution, and Supabase integrations are not fully connected." },
   101:{ s: "IN PROGRESS", files: "src/components/ui.tsx, src/app/(app)/investigation/page.tsx", note: "Provider provenance is shown; durable, shareable evidence case files are not implemented." },
 };

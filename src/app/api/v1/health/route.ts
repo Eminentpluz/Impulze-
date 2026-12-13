@@ -17,6 +17,7 @@ export async function GET() {
       heliusApiKeyConfigured: Boolean(cfg.heliusApiKey),
       anthropicApiKeyConfigured: Boolean(cfg.anthropicApiKey),
       anthropicModel: cfg.anthropicModel,
+      xApiBearerTokenConfigured: Boolean(cfg.xApiBearerToken),
     },
     note: "Health reflects requests handled by this server process. Unknown means no request has been observed; it does not mean operational.",
   }, { headers: { "Cache-Control": "no-store" } });

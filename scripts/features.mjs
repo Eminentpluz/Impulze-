@@ -47,6 +47,8 @@ export const STATUS = {
   77: { s: "IN PROGRESS", files: "src/app/(app)/investigation/page.tsx, src/lib/providers/anthropic.ts", note: "Optional Claude analysis of supplied evidence only; disabled until ANTHROPIC_API_KEY is configured." },
   83: { s: "IN PROGRESS", files: "src/app/(app)/investigation/page.tsx", note: "Claude summary is conditional on API credentials and is not a saved or scheduled report." },
   79: { s: "IN PROGRESS", files: "src/app/(app)/investigation/page.tsx", note: "Deterministic provider-evidence brief; no LLM or natural-language investigation." },
+  86: { s: "IN PROGRESS", files: "src/components/NotificationsClient.tsx, src/app/(app)/notifications/page.tsx", note: "Manual browser-local 24h downside threshold checks; no background scheduler, server push or wallet alerts." },
+  89: { s: "IN PROGRESS", files: "src/components/NotificationsClient.tsx", note: "Local 24h percentage threshold rules only; no persistent server-side conditions." },
   84: { s: "IN PROGRESS", files: "src/components/WatchlistsClient.tsx, src/app/(app)/watchlists/page.tsx", note: "Browser-local token mint list; no account sync, wallet watchlists or server persistence." },
   93: { s: "IN PROGRESS", files: "src/app/api/v1/reports/daily/route.ts, src/app/(app)/reports/page.tsx", note: "CSV export from current trending pool observations; no saved snapshots or historical report store." },
   94: { s: "IN PROGRESS", files: "src/app/api/v1/reports/daily/route.ts", note: "JSON report endpoint for current trending pool observations; no permanent snapshot storage." },

@@ -4,6 +4,7 @@ export interface ServerConfig {
   coingeckoPlan: "demo" | "pro";
   solanaRpcUrl: string;
   solanaRpcIsPublicDefault: boolean;
+  heliusApiKey: string | null;
 }
 
 const PUBLIC_RPC = "https://api.mainnet-beta.solana.com";
@@ -15,5 +16,6 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     coingeckoPlan: env.COINGECKO_PLAN === "pro" ? "pro" : "demo",
     solanaRpcUrl: url,
     solanaRpcIsPublicDefault: url === PUBLIC_RPC,
+    heliusApiKey: env.HELIUS_API_KEY?.trim() || null,
   };
 }

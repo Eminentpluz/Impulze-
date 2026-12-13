@@ -143,14 +143,19 @@ input:focus, button:focus-visible, a:focus-visible { outline: 2px solid var(--vi
   padding: 28px 32px 64px;
 }
 @media (max-width: 900px) {
-  .shell { grid-template-columns: clamp(116px, 32vw, 232px) minmax(0, 1fr); }
+  .shell { grid-template-columns: clamp(116px, 24vw, 220px) minmax(0, 1fr); }
   .side { padding: 16px 8px; }
   .side-head .brand { padding: 0 4px 16px; font-size: 14px; }
   .side .group { margin-bottom: 12px; }
   .side .group h4 { margin: 0 4px 5px; font-size: 9px; }
   .side .nav { min-height: 32px; padding: 6px 5px; font-size: 10px; }
   .side .soon { font-size: 8px; padding: 0 3px; }
-  .main { max-width: none; padding: 18px 12px 40px; }
+  .main { max-width: none; min-width: 0; padding: 18px 12px 40px; }
+  .main .card { min-width: 0; }
+  .main .row > input[type=text] { flex: 1 1 180px; width: 100%; }
+  .main .row > .btn { flex: 0 0 auto; }
+  .tbl-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .tbl-wrap table { min-width: 680px; }
   .main h1 { font-size: 19px; }
   .main .sub { font-size: 11px; }
   .grid3 { grid-template-columns: 1fr; }

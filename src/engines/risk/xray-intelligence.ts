@@ -93,10 +93,10 @@ export async function loadXRayIntel(mint: string, rpcUrl: string): Promise<XRayI
     }).sort((a,b) => b.sharePct-a.sharePct);
     const top10 = holders.slice(0,10).reduce((sum,row)=>sum+row.sharePct,0);
     holderChecks = [
-      check("top-holder-concentration", "Top 10 account concentration", top10 >= 70 ? "warn" : "pass",
-        `Top 10 token accounts represent ${top10.toFixed(2)}% of reported supply. Top 20 accounts only; accounts are not guaranteed to be independent holders.`, source),
-      check("holder-owner-resolution", "Wallet owner resolution", holders.some(h=>!h.ownerResolved) ? "unknown" : "pass",
-        holders.some(h=>!h.ownerResolved) ? "Some rows show token-account addresses because owner metadata could not be resolved." : "Owner addresses resolved from RPC account metadata; exchange and program accounts may still be present.", source),
+      check("top-holder-concentration", "Top 10 account concentration", rows.length === 0 ? "unknown" : top10 >= 70 ? "warn" : "pass",
+        rows.length ? `Top 10 token accounts represent ${top10.toFixed(2)}% of reported supply. 70% is a heuristic alert threshold, not a safety boundary. Top 20 accounts only; accounts are not guaranteed to be independent holders.` : "RPC returned no largest-account rows; concentration was not calculated.", source),
+      check("holder-owner-resolution", "Wallet owner resolution", rows.length === 0 || holders.some(h=>!h.ownerResolved) ? "unknown" : "pass",
+        rows.length === 0 ? "No holder rows were returned." : holders.some(h=>!h.ownerResolved) ? "Some rows show token-account addresses because owner metadata could not be resolved." : "Owner addresses resolved from RPC account metadata; exchange and program accounts may still be present.", source),
     ];
   } else {
     holderChecks = [check("holder-concentration", "Holder concentration", "unknown", "Largest-account or supply data unavailable; concentration was not calculated.", source)];
@@ -142,7 +142,7 @@ export async function loadXRayIntel(mint: string, rpcUrl: string): Promise<XRayI
     const totalLiquidity = pools.reduce((sum,p)=>sum+p.liquidityUsd,0);
     liquidityChecks = [
       check("pool-liquidity", "Indexed pool liquidity", pools.length ? totalLiquidity < 10_000 ? "warn" : "pass" : "unknown",
-        pools.length ? `${pools.length} indexed pools; combined reported liquidity $ ${totalLiquidity.toLocaleString("en-US",{maximumFractionDigits:0})}. Snapshot only.` : "No indexed pools returned for this mint.", "geckoterminal"),
+        pools.length ? `${pools.length} indexed pools; combined reported liquidity $ ${totalLiquidity.toLocaleString("en-US",{maximumFractionDigits:0})}. Below $10,000 is flagged as a heuristic, not a universal safety boundary. Snapshot only.` : "No indexed pools returned for this mint.", "geckoterminal"),
       check("liquidity-lock", "Liquidity lock / burn", "unknown", "LP lock and burn ownership are not verified by this scan.", "not-inspected"),
     ];
   } else {

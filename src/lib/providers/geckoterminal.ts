@@ -30,7 +30,7 @@ export function parseOhlcv(json:unknown):OhlcvCandle[]{
   });
 }
 export function createGeckoTerminal(client?:HttpClient):PoolDataProvider&GeckoTerminalExplorer{
-  const http=client??createHttpClient({source:"geckoterminal",baseUrl:"https://api.geckoterminal.com/api/v2",minIntervalMs:2200,retries:0,cacheTtlMs:60_000,staleTtlMs:10*60_000,nextRevalidateSeconds:60,health:trackerFor("geckoterminal")});
+  const http=client??createHttpClient({source:"geckoterminal",baseUrl:"https://api.geckoterminal.com/api/v2",headers:{Accept:"application/json;version=20230203"},minIntervalMs:6100,retries:0,cacheTtlMs:60_000,staleTtlMs:10*60_000,nextRevalidateSeconds:60,health:trackerFor("geckoterminal")});
   return {
     id:"geckoterminal",
     trendingPools:()=>http.get("/networks/solana/trending_pools",{validate:parsePools}),

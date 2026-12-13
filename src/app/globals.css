@@ -155,7 +155,16 @@ input:focus, button:focus-visible, a:focus-visible { outline: 2px solid var(--vi
   .main .row > input[type=text] { flex: 1 1 180px; width: 100%; }
   .main .row > .btn { flex: 0 0 auto; }
   .tbl-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  .tbl-wrap table { min-width: 680px; }
+  .tbl-wrap table { min-width: 620px; }
+  .main .tbl-wrap th { font-size: 10px; padding: 6px 6px; }
+  .main .tbl-wrap td { font-size: 11px; padding: 7px 6px; }
+  .main .tbl-wrap td strong { font-size: 11px; }
+  .main .tbl-wrap td .muted { font-size: 10px !important; }
+  .main h1 { font-size: 17px; }
+  .main .sub { font-size: 10px; line-height: 1.45; margin-bottom: 14px; }
+  .main .card { padding: 12px; }
+  .main .card h2 { font-size: 12px; }
+  .main .row .btn { font-size: 11px; padding: 8px 10px; }
   .main h1 { font-size: 19px; }
   .main .sub { font-size: 11px; }
   .grid3 { grid-template-columns: 1fr; }

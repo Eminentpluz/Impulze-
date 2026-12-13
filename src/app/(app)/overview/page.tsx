@@ -10,7 +10,7 @@ const cfg = loadConfig();
 const coingecko = createCoinGecko({ key: cfg.coingeckoKey, plan: cfg.coingeckoPlan });
 const terminal = createGeckoTerminal();
 const PAGE_SIZE = 100;
-const cls = (v: number | null) => (v === null ? "muted" : v >= 0 ? "pos" : "neg");
+const cls = (v: number | null) => (v === null || v === 0 ? "muted" : v > 0 ? "pos" : "neg");
 
 export default async function Overview({ searchParams }: { searchParams: Promise<{ page?: string; q?: string }> }) {
   const params = await searchParams;

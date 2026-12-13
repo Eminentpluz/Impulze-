@@ -53,7 +53,7 @@ export default async function XRay({ searchParams }: { searchParams: Promise<{ m
               <h2>Largest observed token accounts</h2>
               <p className="muted">Top 20 token accounts only. Owner resolution is best-effort; pool and program accounts may be included.</p>
               <div className="tbl-wrap"><table><thead><tr><th>Account / owner</th><th>Amount</th><th>Supply share</th></tr></thead><tbody>
-                {extra.holders.slice(0,10).map((h,i)=><tr key={h.owner + i}><td className="mono" style={{wordBreak:"break-all"}}>{h.owner}</td><td className="num">{h.amount.toLocaleString("en-US",{maximumFractionDigits:4})}</td><td className="num">{h.sharePct.toFixed(2)}%</td></tr>)}
+                {extra.holders.slice(0,10).map((h,i)=><tr key={h.owner + i}><td className="mono" style={{wordBreak:"break-all"}}>{h.owner}</td><td className="num">{h.amount}</td><td className="num">{h.sharePct.toFixed(2)}%</td></tr>)}
               </tbody></table></div>
             </div>}
             <Checks title="Liquidity risk" checks={extra.liquidityChecks} />

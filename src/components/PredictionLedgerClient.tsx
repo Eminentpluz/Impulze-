@@ -1,7 +1,7 @@
 "use client";
 import type { FormEvent } from "react";
 import {useEffect,useState} from "react";
-type Forecast={id:string;mint:string;direction:"above"|"below";targetPrice:number;entryPrice:number;entryAt:number;expiresAt:number;note:string;currentPrice:number|null;checkedAt:number|null;outcome:"open"|"hit"|"miss"|"unverified"};
+type Forecast={id:string;mint:string;poolAddress:string;direction:"above"|"below";targetPrice:number;entryPrice:number;entryAt:number;expiresAt:number;note:string;currentPrice:number|null;checkedAt:number|null;outcome:"open"|"hit"|"miss"|"unverified"};
 const KEY="impulze.prediction-ledger.v1";
 const validAddress=(v:string)=>/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(v);
 const money=(v:number)=>"$"+v.toLocaleString("en-US",{maximumFractionDigits:8});
@@ -18,11 +18,11 @@ export function PredictionLedgerClient(){
     setLoading(true);setMessage("");
     try{
       const response=await fetch("/api/v1/pools?mint="+encodeURIComponent(address),{cache:"no-store"});
-      const payload=await response.json() as {ok?:boolean;data?:Array<{priceUsd:number|null;liquidityUsd:number|null}>;error?:string};
+      const payload=await response.json() as {ok?:boolean;data?:Array<{address:string;priceUsd:number|null;liquidityUsd:number|null}>;error?:string};
       if(!response.ok||!payload.ok||!payload.data?.length)throw new Error(payload.error??"No pool data for this mint.");
       const pool=[...payload.data].sort((a,b)=>(b.liquidityUsd??0)-(a.liquidityUsd??0))[0]!;
       if(typeof pool.priceUsd!=="number"||pool.priceUsd<=0)throw new Error("The selected pool has no valid USD price.");
-      setRows(current=>[{id:address+":"+Date.now(),mint:address,direction,targetPrice:price,entryPrice:pool.priceUsd!,entryAt:Date.now(),expiresAt:deadline,note:note.trim(),currentPrice:pool.priceUsd,checkedAt:Date.now(),outcome:"open"},...current]);
+      setRows(current=>[{id:address+":"+Date.now(),mint:address,poolAddress:pool.address,direction,targetPrice:price,entryPrice:pool.priceUsd!,entryAt:Date.now(),expiresAt:deadline,note:note.trim(),currentPrice:pool.priceUsd,checkedAt:Date.now(),outcome:"open"},...current]);
       setMint("");setTarget("");setExpires("");setNote("");setMessage("Forecast recorded with observed entry price "+money(pool.priceUsd)+".");
     }catch(err){setMessage(err instanceof Error?err.message:"Could not record forecast.");}
     setLoading(false);
@@ -33,7 +33,7 @@ export function PredictionLedgerClient(){
       try{
         const response=await fetch("/api/v1/pools?mint="+encodeURIComponent(row.mint),{cache:"no-store"});
         const payload=await response.json() as {ok?:boolean;data?:Array<{priceUsd:number|null;liquidityUsd:number|null}>};
-        const pool=[...(payload.data??[])].sort((a,b)=>(b.liquidityUsd??0)-(a.liquidityUsd??0))[0],price=pool?.priceUsd??null;
+        const pool=(payload.data??[]).find(p=>p.address===row.poolAddress),price=pool?.priceUsd??null;
         if(!response.ok||!payload.ok||price===null||!Number.isFinite(price)){updates.set(row.id,{price:null,at:Date.now(),outcome:row.outcome==="open"&&Date.now()>=row.expiresAt?"unverified":row.outcome});continue;}
         let outcome=row.outcome;
         if((outcome==="open"||outcome==="unverified")&&Date.now()>=row.expiresAt)outcome=row.direction==="above"?(price>=row.targetPrice?"hit":"miss"):(price<=row.targetPrice?"hit":"miss");
@@ -57,8 +57,8 @@ export function PredictionLedgerClient(){
     <div className="grid3" style={{marginTop:14}}><div className="card"><span className="muted">Open</span><h2>{open}</h2></div><div className="card"><span className="muted">Hit</span><h2 className="pos">{hit}</h2></div><div className="card"><span className="muted">Miss</span><h2 className="neg">{miss}</h2></div></div>
     <button type="button" className="btn ghost" onClick={refresh} disabled={loading||!rows.length}>{loading?"Checking…":"Refresh and score expired forecasts"}</button>
     {message&&<p className="muted" role="status">{message}</p>}
-    {rows.length>0&&<div className="tbl-wrap" style={{marginTop:12}}><table><thead><tr><th>Mint</th><th>Forecast</th><th className="r">Entry</th><th className="r">Latest</th><th>Expiry</th><th>Outcome</th></tr></thead><tbody>
-      {rows.map(row=><tr key={row.id}><td><a href={"/xray?mint="+encodeURIComponent(row.mint)}><code>{row.mint.slice(0,6)}…{row.mint.slice(-5)}</code></a></td><td>{row.direction==="above"?"Above":"Below"} {money(row.targetPrice)}{row.note&&<div className="muted">{row.note}</div>}</td><td className="r num">{money(row.entryPrice)}</td><td className="r num">{row.currentPrice===null?"—":money(row.currentPrice)}</td><td>{new Date(row.expiresAt).toLocaleString()}</td><td>{row.outcome}</td></tr>)}
+    {rows.length>0&&<div className="tbl-wrap" style={{marginTop:12}}><table><thead><tr><th>Mint</th><th>Forecast</th><th>Pool</th><th className="r">Entry</th><th className="r">Latest</th><th>Expiry</th><th>Outcome</th></tr></thead><tbody>
+      {rows.map(row=><tr key={row.id}><td><a href={"/xray?mint="+encodeURIComponent(row.mint)}><code>{row.mint.slice(0,6)}…{row.mint.slice(-5)}</code></a></td><td>{row.direction==="above"?"Above":"Below"} {money(row.targetPrice)}{row.note&&<div className="muted">{row.note}</div>}</td><td><code>{row.poolAddress.slice(0,5)}…{row.poolAddress.slice(-5)}</code></td><td className="r num">{money(row.entryPrice)}</td><td className="r num">{row.currentPrice===null?"—":money(row.currentPrice)}</td><td>{new Date(row.expiresAt).toLocaleString()}</td><td>{row.outcome}</td></tr>)}
     </tbody></table></div>}
   </div>;
 }

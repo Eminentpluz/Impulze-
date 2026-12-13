@@ -32,7 +32,7 @@ export function PredictionLedgerClient(){
     for(const row of rows){
       try{
         const response=await fetch("/api/v1/pools?mint="+encodeURIComponent(row.mint),{cache:"no-store"});
-        const payload=await response.json() as {ok?:boolean;data?:Array<{priceUsd:number|null;liquidityUsd:number|null}>};
+        const payload=await response.json() as {ok?:boolean;data?:Array<{address:string;priceUsd:number|null;liquidityUsd:number|null}>};
         const pool=(payload.data??[]).find(p=>p.address===row.poolAddress),price=pool?.priceUsd??null;
         if(!response.ok||!payload.ok||price===null||!Number.isFinite(price)){updates.set(row.id,{price:null,at:Date.now(),outcome:row.outcome==="open"&&Date.now()>=row.expiresAt?"unverified":row.outcome});continue;}
         let outcome=row.outcome;

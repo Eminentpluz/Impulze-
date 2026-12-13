@@ -339,3 +339,135 @@ input:focus, button:focus-visible, a:focus-visible { outline: 2px solid var(--vi
   .side .mobile-category-tab { font-size: 8px; padding-inline: 4px; }
   .side .mobile-feature-list .nav { font-size: 9px; }
 }
+
+
+/* Mobile desktop-density pass: keep the complete Bubble Universe in the viewport. */
+.bu-wallet-bubble{position:relative}
+.bu-wallet-usd{font:700 9px/1.1 var(--sans);color:#fff;background:rgba(8,7,14,.58);padding:1px 3px;border-radius:4px}
+.bu-wallet-value{color:#d9caff}
+@media(max-width:900px){
+  .bu-root{gap:10px}
+  .bu-toolbar,.bu-map-card,.bu-detail{padding:12px}
+  .bu-map-head{align-items:flex-start;gap:8px}
+  .bu-map-head>div:first-child{min-width:0}
+  .bu-map-head h2,.bu-detail-head h2{font-size:15px}
+  .bu-map-head p,.bu-detail-head p{font-size:11px;line-height:1.4}
+  .bu-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bu-stats>div{min-width:0;padding:9px}
+  .bu-stats span,.bu-detail-grid span{font-size:10px}
+  .bu-stats strong,.bu-detail-grid strong{font-size:13px;overflow-wrap:anywhere}
+  .bu-svg-wrap{width:100%;overflow:hidden;min-width:0}
+  .bu-svg-wrap svg{display:block;width:100%;height:auto;min-height:0;max-width:100%}
+  .bu-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bu-addresses{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .bu-addresses>div{min-width:0}
+  .bu-addresses code{font-size:9px;line-height:1.4;overflow-wrap:anywhere;word-break:break-word}
+  .bu-detail>.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .bu-detail>.row .btn{min-width:0;text-align:center;justify-content:center;padding:9px 6px;font-size:10px}
+  .bu-wallet-cluster{padding:10px;gap:10px}
+  .bu-wallet-cluster .bu-detail-head{align-items:flex-start;gap:8px}
+  .bu-wallet-cluster .bu-detail-head>div{min-width:0}
+  .bu-wallet-cluster .bu-detail-head p{font-size:10px}
+  .bu-wallet-bubbles{gap:7px;padding:10px 4px}
+  .bu-wallet-bubble{font-size:9px}
+  .bu-wallet-bubble span{font-size:8px}
+  .bu-wallet-bubble small{font-size:8px}
+  .bu-wallet-usd{font-size:8px}
+  .bu-wallet-table{min-width:0}
+  .bu-wallet-row{grid-template-columns:20px minmax(0,1fr) minmax(70px,auto) minmax(68px,auto);gap:5px;padding:8px 5px;font-size:9px}
+  .bu-wallet-row code{white-space:normal;overflow-wrap:anywhere;word-break:break-all;font-size:8px;line-height:1.25}
+  .bu-wallet-row strong{font-size:8px;overflow-wrap:anywhere}
+  .bu-wallet-header{font-size:8px}
+  .bu-footnote{font-size:9px}
+}
+@media(max-width:480px){
+  .bu-toolbar,.bu-map-card,.bu-detail{padding:9px}
+  .bu-map-head .row{gap:5px;align-items:flex-end}
+  .bu-map-head .pill{font-size:9px;padding:2px 5px}
+  .bu-map-head .bu-reset{font-size:10px;padding:6px}
+  .bu-svg-wrap{border-radius:8px}
+  .bu-detail-grid{gap:6px}
+  .bu-detail-grid>div{padding:8px}
+  .bu-addresses{grid-template-columns:minmax(0,1fr)}
+  .bu-detail>.row{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bu-wallet-row{grid-template-columns:16px minmax(0,1fr) minmax(62px,auto) minmax(60px,auto);gap:4px;padding:7px 4px}
+  .bu-wallet-row code{font-size:7.5px}
+  .bu-wallet-row strong{font-size:7.5px}
+  .bu-wallet-header{font-size:7.5px}
+}
+
+@media(max-width:900px){
+  .side .mobile-feature-section{width:100%;padding:8px 8px 7px;border:1px solid var(--border);border-radius:9px;background:rgba(18,18,26,.92)}
+  .side .mobile-feature-heading{display:block;margin:0 0 6px;color:#c9b8f5;font-size:9px;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
+  .side .mobile-feature-list{padding:0;gap:5px}
+  .side .mobile-category-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+
+
+/* Platform-wide responsive layout: applies to every feature route, not one module. */
+@media (max-width: 900px) {
+  html, body { width: 100%; max-width: 100%; overflow-x: clip; }
+  .shell, .main, .main > *, .main .card, .main section, .main article,
+  .main form, .main .row, .main .grid3, .main [class*="grid"] {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .main { padding: 16px 12px 36px; }
+  .main > * { overflow-wrap: anywhere; }
+  .main .card { padding: 12px; }
+  .main .row { gap: 8px; }
+  .main input, .main select, .main textarea {
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+  }
+  .main button, .main .btn { max-width: 100%; white-space: normal; }
+  .main img, .main svg, .main canvas, .main video {
+    max-width: 100%;
+  }
+  .main pre, .main code { overflow-wrap: anywhere; }
+  .main pre { max-width: 100%; overflow-x: auto; }
+  .main .grid3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .main .tbl-wrap {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: auto;
+  }
+  .main .tbl-wrap table {
+    width: 100%;
+    min-width: 0 !important;
+    max-width: 100%;
+    table-layout: fixed;
+  }
+  .main .tbl-wrap th, .main .tbl-wrap td {
+    padding: 6px 4px;
+    font-size: 9px;
+    line-height: 1.35;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: normal;
+  }
+  .main .tbl-wrap th { font-size: 8px; }
+}
+@media (max-width: 480px) {
+  .main { padding: 13px 9px 30px; }
+  .main h1 { font-size: 17px; line-height: 1.25; }
+  .main .sub { font-size: 10px; }
+  .main .card { padding: 10px; margin-bottom: 10px; }
+  .main .row { align-items: stretch; }
+  .main .row > input, .main .row > select {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+  .main .row > button, .main .row > .btn {
+    flex: 1 1 auto;
+  }
+  .main .grid3 { grid-template-columns: minmax(0, 1fr); }
+  .main .tbl-wrap th, .main .tbl-wrap td {
+    padding: 5px 3px;
+    font-size: 8px;
+    line-height: 1.3;
+  }
+  .main .tbl-wrap th { font-size: 7px; }
+}

@@ -97,10 +97,10 @@ export default function BubbleUniverse({markets,fetchedAt,stale,error,initialQue
     <div className="bu-detail-head"><div><span className="bu-kicker">ON-CHAIN HOLDER CLUSTER</span><h2>Top holder wallets</h2><p>Each sphere represents an owner resolved from a top token account.</p></div><button className="bu-reset" onClick={()=>setClusterOpen(false)}>Close cluster</button></div>
     {holderLoading?<p className="muted">Loading holder accounts from Solana mainnet…</p>:holderError?<div className="banner err">{holderError}</div>:holderData&&<>
      <div className="bu-wallet-bubbles">{holderData.holders.map((h,i)=><a key={h.tokenAccount} className="bu-wallet-bubble" style={{"--wallet-color":PALETTE[i%PALETTE.length],"--wallet-size":`${Math.max(58,Math.min(112,58+(Math.log10(Math.max(1,h.uiAmount??1))*9)))}px`} as CSSProperties} title={h.owner} href={`https://solscan.io/account/${h.owner}`} target="_blank" rel="noreferrer">
-      <span>{h.uiAmount===null?"—":h.uiAmount.toLocaleString(undefined,{maximumFractionDigits:3})}</span><small>Wallet {i+1}</small>
+      <span>{h.uiAmount===null?"—":h.uiAmount.toLocaleString(undefined,{maximumFractionDigits:3})}</span><small className="bu-wallet-usd">{h.uiAmount===null||chosen.input.priceUsd===null?"USD —":money(h.uiAmount*chosen.input.priceUsd)}</small><small>Wallet {i+1}</small>
      </a>)}</div>
-     <div className="bu-wallet-table"><div className="bu-wallet-row bu-wallet-header"><span>#</span><span>Owner wallet</span><span>Token amount</span></div>
-      {holderData.holders.map((h,i)=><div className="bu-wallet-row" key={h.tokenAccount}><span>{i+1}</span><code>{h.owner}</code><strong>{h.uiAmount===null?"—":h.uiAmount.toLocaleString(undefined,{maximumFractionDigits:6})}</strong></div>)}
+     <div className="bu-wallet-table"><div className="bu-wallet-row bu-wallet-header"><span>#</span><span>Owner wallet</span><span>Token amount</span><span>Value (USD)</span></div>
+      {holderData.holders.map((h,i)=><div className="bu-wallet-row" key={h.tokenAccount}><span>{i+1}</span><code>{h.owner}</code><strong>{h.uiAmount===null?"—":h.uiAmount.toLocaleString(undefined,{maximumFractionDigits:6})}</strong><strong className="bu-wallet-value">{h.uiAmount===null||chosen.input.priceUsd===null?"—":money(h.uiAmount*chosen.input.priceUsd)}</strong></div>)}
      </div>
      <p className="bu-footnote">{holderData.note} · Source: {holderData.source??"Solana mainnet RPC"}</p>
     </>}

@@ -1,5 +1,5 @@
 import { NextRequest,NextResponse } from "next/server";
-import { createGeckoTerminal } from "../../../../lib/providers/geckoterminal.ts";
+import { createGeckoTerminal } from "../../../../../lib/providers/geckoterminal.ts";
 import { calculatePulse } from "../../../../radar/pulse-score.ts";
 export const dynamic="force-dynamic";
 const terminal=createGeckoTerminal();

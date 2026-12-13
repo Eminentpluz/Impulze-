@@ -4,40 +4,90 @@ import { isSolanaAddress } from "../../../../lib/validate.ts";
 export const dynamic = "force-dynamic";
 
 type RpcResponse = { result?: { value?: unknown }; error?: { message?: string } };
+type ParsedAccount = { data?: { parsed?: { info?: { owner?: string } } } } | null;
+
+function rpcEndpoints(): string[] {
+  const configured = [
+    process.env.SOLANA_RPC_URL?.trim(),
+    ...(process.env.SOLANA_RPC_FALLBACK_URLS ?? "").split(",").map((value) => value.trim()),
+    process.env.HELIUS_API_KEY?.trim()
+      ? `https://mainnet.helius-rpc.com/?api-key=${encodeURIComponent(process.env.HELIUS_API_KEY.trim())}`
+      : undefined,
+    "https://api.mainnet-beta.solana.com",
+  ];
+  return [...new Set(configured.filter((value): value is string => Boolean(value)))];
+}
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function rpc(url: string, method: string, params: unknown[]) {
-  const response = await fetch(url, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: method, method, params }),
-    cache: "no-store",
-    signal: AbortSignal.timeout(12_000),
-  });
-  if (!response.ok) throw new Error(`Solana RPC returned HTTP ${response.status}`);
-  const body = await response.json() as RpcResponse;
-  if (body.error) throw new Error(body.error.message || "Solana RPC request failed");
-  return body.result?.value;
+  let lastError: Error = new Error("Solana RPC request failed");
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: method, method, params }),
+        cache: "no-store",
+        signal: AbortSignal.timeout(12_000),
+      });
+      if (response.status === 429 || response.status >= 500) {
+        lastError = new Error(`Solana RPC returned HTTP ${response.status}`);
+        if (attempt < 2) {
+          const retryAfter = Number(response.headers.get("retry-after"));
+          await wait(Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter * 1000, 2500) : 250 * (2 ** attempt));
+          continue;
+        }
+        throw lastError;
+      }
+      if (!response.ok) throw new Error(`Solana RPC returned HTTP ${response.status}`);
+      const body = await response.json() as RpcResponse;
+      if (body.error) throw new Error(body.error.message || "Solana RPC request failed");
+      return body.result?.value;
+    } catch (error) {
+      lastError = error instanceof Error ? error : new Error("Solana RPC request failed");
+      if (attempt < 2 && /fetch failed|timeout|network|HTTP 429|HTTP 5\d\d/i.test(lastError.message)) {
+        await wait(250 * (2 ** attempt));
+        continue;
+      }
+      throw lastError;
+    }
+  }
+  throw lastError;
+}
+
+async function rpcWithFallback(method: string, params: unknown[]) {
+  const endpoints = rpcEndpoints();
+  let lastError: Error = new Error("No Solana RPC endpoint is configured");
+  for (const endpoint of endpoints) {
+    try {
+      return await rpc(endpoint, method, params);
+    } catch (error) {
+      lastError = error instanceof Error ? error : new Error("Solana RPC request failed");
+      if (!/HTTP 429|HTTP 5\d\d|fetch failed|timeout|network/i.test(lastError.message)) throw lastError;
+    }
+  }
+  throw lastError;
 }
 
 export async function GET(request: Request) {
   const mint = new URL(request.url).searchParams.get("mint")?.trim() ?? "";
   if (!isSolanaAddress(mint)) return NextResponse.json({ error: "A valid Solana mint is required." }, { status: 400 });
 
-  const url = process.env.SOLANA_RPC_URL?.trim() || "https://api.mainnet-beta.solana.com";
   try {
     const [largest, supply] = await Promise.all([
-      rpc(url, "getTokenLargestAccounts", [mint]),
-      rpc(url, "getTokenSupply", [mint]),
+      rpcWithFallback("getTokenLargestAccounts", [mint]),
+      rpcWithFallback("getTokenSupply", [mint]),
     ]);
     const rows = (largest as { address?: string; amount?: string; uiAmount?: number | null }[] | undefined) ?? [];
     const addresses = rows.map((row) => row.address).filter((value): value is string => typeof value === "string");
     const accounts = addresses.length
-      ? await rpc(url, "getMultipleAccounts", [addresses, { encoding: "jsonParsed" }]) as { value?: { data?: { parsed?: { info?: { owner?: string } } } } | null }[]
+      ? await rpcWithFallback("getMultipleAccounts", [addresses, { encoding: "jsonParsed", commitment: "confirmed" }]) as ParsedAccount[]
       : [];
     const ownerTotals = new Map<string, { tokenAccount: string; owner: string; amountRaw: bigint; uiAmount: number | null }>();
     rows.forEach((row, index) => {
-      const account = accounts[index];
-      const owner = account?.value?.data?.parsed?.info?.owner;
+      // getMultipleAccounts returns result.value directly; each item is the account, not { value: account }.
+      const owner = accounts[index]?.data?.parsed?.info?.owner;
       if (typeof owner !== "string" || typeof row.address !== "string") return;
       const current = ownerTotals.get(owner);
       ownerTotals.set(owner, {
@@ -58,7 +108,7 @@ export async function GET(request: Request) {
       holders,
       supplyRaw: supplyValue?.amount ?? null,
       decimals: typeof supplyValue?.decimals === "number" ? supplyValue.decimals : null,
-      source: "Solana mainnet RPC",
+      source: "Solana mainnet RPC (provider fallback enabled)",
       note: "Top 20 token accounts only, resolved to owner addresses where available. This is not a complete holder list; pool, exchange and program accounts may appear.",
       fetchedAt: Date.now(),
     }, { headers: { "Cache-Control": "private, max-age=30, stale-while-revalidate=60" } });

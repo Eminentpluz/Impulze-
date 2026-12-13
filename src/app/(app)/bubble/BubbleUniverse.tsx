@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
+import type { CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import type { MarketInput, Metric } from "../../../bubble/types.ts";
 import { METRICS } from "../../../bubble/types.ts";
@@ -16,7 +17,7 @@ function paletteIndex(id:string){let hash=2166136261;for(let i=0;i<id.length;i++
 export default function BubbleUniverse({markets,fetchedAt,stale,error,initialQuery="",searchedMint=null}:Props){
  const router=useRouter();
  const [metric,setMetric]=useState<Metric>("volume"),[filters,setFilters]=useState<Filters>({...NO_FILTERS,query:initialQuery}),[selected,setSelected]=useState<string|null>(null);
- const [holderData,setHolderData]=useState<{holders:{tokenAccount:string;owner:string;amountRaw:string;uiAmount:number|null}[];supplyRaw:string|null;decimals:number|null;note:string}|null>(null);
+ const [holderData,setHolderData]=useState<{holders:{tokenAccount:string;owner:string;amountRaw:string;uiAmount:number|null}[];supplyRaw:string|null;decimals:number|null;note:string;source?:string}|null>(null);
  const [holderLoading,setHolderLoading]=useState(false),[holderError,setHolderError]=useState<string|null>(null);
  const [clusterOpen,setClusterOpen]=useState(false);
  const loadWalletCluster=async()=>{
@@ -94,7 +95,7 @@ export default function BubbleUniverse({markets,fetchedAt,stale,error,initialQue
    {clusterOpen&&<section className="bu-wallet-cluster">
     <div className="bu-detail-head"><div><span className="bu-kicker">ON-CHAIN HOLDER CLUSTER</span><h2>Top holder wallets</h2><p>Each sphere represents an owner resolved from a top token account.</p></div><button className="bu-reset" onClick={()=>setClusterOpen(false)}>Close cluster</button></div>
     {holderLoading?<p className="muted">Loading holder accounts from Solana mainnet…</p>:holderError?<div className="banner err">{holderError}</div>:holderData&&<>
-     <div className="bu-wallet-bubbles">{holderData.holders.map((h,i)=><a key={h.tokenAccount} className="bu-wallet-bubble" style={{"--wallet-color":PALETTE[i%PALETTE.length],"--wallet-size":`${Math.max(58,Math.min(112,58+(Math.log10(Math.max(1,h.uiAmount??1))*9)))}px`} as React.CSSProperties} title={h.owner} href={`https://solscan.io/account/${h.owner}`} target="_blank" rel="noreferrer">
+     <div className="bu-wallet-bubbles">{holderData.holders.map((h,i)=><a key={h.tokenAccount} className="bu-wallet-bubble" style={{"--wallet-color":PALETTE[i%PALETTE.length],"--wallet-size":`${Math.max(58,Math.min(112,58+(Math.log10(Math.max(1,h.uiAmount??1))*9)))}px`} as CSSProperties} title={h.owner} href={`https://solscan.io/account/${h.owner}`} target="_blank" rel="noreferrer">
       <span>{h.uiAmount===null?"—":h.uiAmount.toLocaleString(undefined,{maximumFractionDigits:3})}</span><small>Wallet {i+1}</small>
      </a>)}</div>
      <div className="bu-wallet-table"><div className="bu-wallet-row bu-wallet-header"><span>#</span><span>Owner wallet</span><span>Token amount</span></div>

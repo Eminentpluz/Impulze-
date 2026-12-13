@@ -89,8 +89,7 @@ export function createSolanaRpc(cfg: { url: string; isPublicDefault: boolean }, 
       const mint=assertSolanaAddress(mintAddress);
       const res=await http.post<ParsedMint|null>("",{body:{jsonrpc:"2.0",id:1,method:"getAccountInfo",params:[mint,{encoding:"jsonParsed"}]},validate:parseMintAccount});
       if(res.data===null) throw new Error("Account not found on-chain");
-      const {owner:_owner,...rest}=res.data;
-      return {data:{mint,...rest},meta:res.meta};
+      return {data:{mint,program:res.data.owner,decimals:res.data.decimals,supplyRaw:res.data.supplyRaw,mintAuthority:res.data.mintAuthority,freezeAuthority:res.data.freezeAuthority},meta:res.meta};
     },
     async getWalletActivity(address,limit=10) {
       const wallet=assertSolanaAddress(address), safeLimit=Math.min(25,Math.max(1,Math.floor(limit)));

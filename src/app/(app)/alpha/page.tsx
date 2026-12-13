@@ -25,7 +25,7 @@ export default async function AlphaHunter(){
       {candidates.length===0?<Empty>No pools currently meet the minimum data-coverage threshold.</Empty>:<div className="tbl-wrap"><table><thead><tr><th>#</th><th>Pool</th><th>Discovery</th><th>DEX</th><th className="r">Pulse</th><th className="r">Coverage</th><th className="r">Liquidity</th><th className="r">Volume 24h</th><th className="r">24h</th><th>Inspect</th></tr></thead><tbody>
         {candidates.map((pool,i)=><tr key={pool.address}><td>{i+1}</td><td>{pool.name}</td><td>{pool.isNew?"New pool":"Trending"}</td><td>{pool.dex??"—"}</td><td className="r num">{pool.pulse.score}/100</td><td className="r num">{pool.pulse.coverage}%</td><td className="r num">{usdCompact(pool.liquidityUsd)}</td><td className="r num">{usdCompact(pool.volume24hUsd)}</td><td className={`r num ${tone(pool.change24hPct)}`}>{pct(pool.change24hPct)}</td><td><a href={pool.baseTokenAddress?"/xray?mint="+encodeURIComponent(pool.baseTokenAddress):"/dna"}>Inspect ↗</a></td></tr>)}
       </tbody></table></div>}
-      {newResult&&<Provenance meta={newResult.meta}/ >}{trendingResult&&<Provenance meta={trendingResult.meta}/>}
+      {newResult&&<Provenance meta={newResult.meta}/>}{trendingResult&&<Provenance meta={trendingResult.meta}/>}
     </section>
   </Shell>;
 }

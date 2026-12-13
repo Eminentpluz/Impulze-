@@ -3,7 +3,7 @@ import { loadConfig } from "../../../lib/env.ts";
 import { ageLabel } from "../../../lib/format.ts";
 import { Shell } from "../../../components/ui.tsx";
 export const dynamic = "force-dynamic";
-const PROVIDERS=["coingecko","geckoterminal","solana-rpc","helius","anthropic"];
+const PROVIDERS=["coingecko","geckoterminal","solana-rpc","helius","anthropic","x-api"];
 const tone={operational:"ok",degraded:"mid",down:"bad",unknown:""} as const;
 export default function Status(){
   const cfg=loadConfig(),seen=new Map(allHealth().map(h=>[h.source,h]));

@@ -44,6 +44,8 @@ export const STATUS = {
   72: { s: "IN PROGRESS", files: "src/app/(app)/bubble/BubbleUniverse.tsx", note: "Liquidity is shown for observed pools; this is not a complete market-wide liquidity map." },
   74: { s: "IN PROGRESS", files: "src/app/(app)/bubble/BubbleUniverse.tsx", note: "Selected pool detail and top token-account cluster; not a full holder list." },
   75: { s: "IN PROGRESS", files: "src/app/(app)/bubble/BubbleUniverse.tsx", note: "Interactive pool exploration and selected-pool details." },
+  77: { s: "IN PROGRESS", files: "src/app/(app)/investigation/page.tsx, src/lib/providers/anthropic.ts", note: "Optional Claude analysis of supplied evidence only; disabled until ANTHROPIC_API_KEY is configured." },
+  83: { s: "IN PROGRESS", files: "src/app/(app)/investigation/page.tsx", note: "Claude summary is conditional on API credentials and is not a saved or scheduled report." },
   79: { s: "IN PROGRESS", files: "src/app/(app)/investigation/page.tsx", note: "Deterministic provider-evidence brief; no LLM or natural-language investigation." },
   84: { s: "IN PROGRESS", files: "src/components/WatchlistsClient.tsx, src/app/(app)/watchlists/page.tsx", note: "Browser-local token mint list; no account sync, wallet watchlists or server persistence." },
   93: { s: "IN PROGRESS", files: "src/app/api/v1/reports/daily/route.ts, src/app/(app)/reports/page.tsx", note: "CSV export from current trending pool observations; no saved snapshots or historical report store." },

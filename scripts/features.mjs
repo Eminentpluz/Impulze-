@@ -45,6 +45,7 @@ export const STATUS = {
   74: { s: "IN PROGRESS", files: "src/app/(app)/bubble/BubbleUniverse.tsx", note: "Selected pool detail and top token-account cluster; not a full holder list." },
   75: { s: "IN PROGRESS", files: "src/app/(app)/bubble/BubbleUniverse.tsx", note: "Interactive pool exploration and selected-pool details." },
   79: { s: "IN PROGRESS", files: "src/app/(app)/investigation/page.tsx", note: "Deterministic provider-evidence brief; no LLM or natural-language investigation." },
+  84: { s: "IN PROGRESS", files: "src/components/WatchlistsClient.tsx, src/app/(app)/watchlists/page.tsx", note: "Browser-local token mint list; no account sync, wallet watchlists or server persistence." },
   91: { s: "IN PROGRESS", files: "src/app/api/v1/markets/route.ts, src/app/api/v1/pools/route.ts, src/app/api/v1/health/route.ts, src/app/(app)/api/page.tsx", note: "Unauthenticated read-only API preview; no API keys, quotas, usage dashboard or uptime SLA." },
   95: { s: "IMPLEMENTED", files: "src/radar/pulse-score.ts, src/app/(app)/radar/page.tsx, src/app/(app)/alpha/page.tsx", note: "Transparent fixture-tested heuristic; not a prediction or investment rating." },
   96: { s: "IMPLEMENTED", files: "src/lib/health.ts, src/app/(app)/status/page.tsx, src/app/api/v1/health/route.ts", note: "Observed per-process provider health; no request means unknown, not operational." },

@@ -50,24 +50,6 @@ input:focus, button:focus-visible, a:focus-visible { outline: 2px solid var(--vi
 .side-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .mobile-menu-toggle { display: none; }
 
-@media (max-width: 900px) {
-  .shell { grid-template-columns: minmax(0, 1fr); }
-  .side { position: sticky; z-index: 20; top: 0; height: auto; max-height: 100vh; overflow-y: auto; border-right: 0; border-bottom: 1px solid var(--border); padding: 10px 12px; background: rgba(11,11,15,.97); backdrop-filter: blur(16px); }
-  .side-head { min-height: 38px; }
-  .brand { padding: 4px 8px; }
-  .mobile-menu-toggle { display: inline-flex; align-items: center; gap: 9px; border: 1px solid var(--border); border-radius: 8px; padding: 8px 11px; color: var(--text); background: var(--surface); font: inherit; font-size: 12px; cursor: pointer; }
-  .side nav { display: none; padding: 12px 0 4px; }
-  .side.mobile-open nav { display: block; }
-  .side .group { display: block; margin: 0 0 12px; }
-  .side .group h4 { margin: 0 4px 5px; }
-  .side .group:first-child h4 { display: none; }
-  .side .nav { min-height: 36px; padding: 8px 9px; }
-  .main { padding: 20px 16px 48px; min-width: 0; }
-  .grid3 { grid-template-columns: 1fr; }
-  .hero h1 { font-size: 32px; }
-  input[type=text] { min-width: 0; }
-}
-
 /* Bubble Universe */
 .bu-root{display:grid;gap:14px}.bu-toolbar,.bu-map-card,.bu-detail{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px}
 .bu-metrics{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px}.bu-metric{white-space:nowrap;background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:7px;padding:7px 10px;font-size:12px;cursor:pointer}.bu-metric.active{background:#29213f;border-color:#7654bb;color:#e8ddff}

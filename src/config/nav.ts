@@ -14,7 +14,7 @@ export const NAV: NavGroup[] = [
     { label: "Rug Hall of Fame", href: null }, { label: "Prediction Ledger", href: null },
   ] },
   { title: "Ecosystem", items: [
-    { label: "Developer API", href: null }, { label: "Media & Reports", href: null },
+    { label: "Developer API", href: "/api" }, { label: "Media & Reports", href: null },
     { label: "Community Intelligence", href: null }, { label: "Integrations", href: null },
   ] },
   { title: "Personal", items: [{ label: "Watchlists", href: null }, { label: "Notifications", href: null }, { label: "Settings", href: null }] },

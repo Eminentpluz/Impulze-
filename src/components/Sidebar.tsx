@@ -19,6 +19,8 @@ export function Sidebar() {
   useEffect(() => setSelectedGroup(currentGroup), [currentGroup]);
 
   const selected = mobileGroups.find((group) => group.key === selectedGroup) ?? mobileGroups[0];
+  const selectedLabel = selected?.label ?? "Overview";
+  const selectedItems = selected?.items ?? [];
 
   return (
     <aside className="side">
@@ -56,8 +58,8 @@ export function Sidebar() {
             </button>
           ))}
         </div>
-        <nav className="mobile-feature-list" aria-label={`${selected.label} features`}>
-          {selected.items.map((item) =>
+        <nav className="mobile-feature-list" aria-label={`${selectedLabel} features`}>
+          {selectedItems.map((item) =>
             item.href ? (
               <Link key={item.label} href={item.href} className={`nav${path === item.href ? " active" : ""}`} aria-current={path === item.href ? "page" : undefined}>{item.label}</Link>
             ) : (

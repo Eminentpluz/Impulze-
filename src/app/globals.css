@@ -90,7 +90,9 @@ input:focus, button:focus-visible, a:focus-visible { outline: 2px solid var(--vi
 .coin-identity strong { font-size: 13px; }
 .coin-identity small { flex-basis: 100%; color: var(--muted); font-size: 10px; overflow-wrap: anywhere; }
 .coin-mobile-metrics { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px 12px; margin: 12px 0 0 34px; }
-.coin-mobile-metrics > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.coin-mobile-metrics > div { display: flex; flex-direction: row; align-items: baseline; justify-content: space-between; gap: 6px; min-width: 0; }
+.coin-mobile-metrics > div span { flex: 1 1 auto; }
+.coin-mobile-metrics > div strong { flex: 0 0 auto; text-align: right; }
 .coin-mobile-metrics span { color: var(--muted); font-size: 10px; }
 .coin-mobile-metrics strong { font-size: 12px; overflow-wrap: anywhere; }
 
@@ -175,46 +177,47 @@ input:focus, button:focus-visible, a:focus-visible { outline: 2px solid var(--vi
   }
   .side-head .brand { padding: 0 4px 9px; font-size: 14px; }
   .side nav {
-    display: flex;
-    align-items: stretch;
-    gap: 16px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 8px 10px;
     width: 100%;
-    overflow-x: auto;
-    overflow-y: hidden;
-    padding: 0 0 7px;
-    scrollbar-width: thin;
-    -webkit-overflow-scrolling: touch;
-    overscroll-behavior-x: contain;
+    overflow: visible;
+    padding: 0 0 4px;
   }
   .side .group {
     display: flex;
-    flex: 0 0 auto;
+    flex-wrap: wrap;
+    align-content: flex-start;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
+    min-width: 0;
     margin: 0;
   }
   .side .group + .group {
-    padding-left: 12px;
-    border-left: 1px solid var(--border);
+    padding-left: 0;
+    border-left: 0;
   }
   .side .group h4 {
-    flex: 0 0 auto;
-    margin: 0 2px 0 0;
+    flex: 0 0 100%;
+    margin: 0 2px 2px;
     font-size: 9px;
     letter-spacing: .06em;
     white-space: nowrap;
   }
   .side .nav {
-    flex: 0 0 auto;
+    flex: 0 1 auto;
     width: auto;
-    min-height: 32px;
-    padding: 6px 9px;
+    min-height: 28px;
+    max-width: 100%;
+    padding: 5px 7px;
     margin: 0;
     border: 1px solid var(--border);
     border-radius: 7px;
-    font-size: 10px;
-    line-height: 1.2;
-    white-space: nowrap;
+    font-size: 9px;
+    line-height: 1.15;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
   .side .nav.active {
     background: #29213f;
@@ -249,9 +252,9 @@ input:focus, button:focus-visible, a:focus-visible { outline: 2px solid var(--vi
 }
 @media (max-width: 360px) {
   .side { padding-left: 8px; padding-right: 8px; }
-  .side nav { gap: 10px; }
-  .side .group { gap: 5px; }
-  .side .group + .group { padding-left: 8px; }
+  .side nav { gap: 7px 8px; }
+  .side .group { gap: 4px; }
+  .side .group + .group { padding-left: 0; }
   .side .nav { padding: 6px 7px; font-size: 9px; }
   .main { padding-left: 8px; padding-right: 8px; }
 }

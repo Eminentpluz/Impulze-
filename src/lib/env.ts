@@ -5,6 +5,8 @@ export interface ServerConfig {
   solanaRpcUrl: string;
   solanaRpcIsPublicDefault: boolean;
   heliusApiKey: string | null;
+  anthropicApiKey: string | null;
+  anthropicModel: string;
 }
 
 const PUBLIC_RPC = "https://api.mainnet-beta.solana.com";
@@ -17,5 +19,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     solanaRpcUrl: url,
     solanaRpcIsPublicDefault: url === PUBLIC_RPC,
     heliusApiKey: env.HELIUS_API_KEY?.trim() || null,
+    anthropicApiKey: env.ANTHROPIC_API_KEY?.trim() || null,
+    anthropicModel: env.ANTHROPIC_MODEL?.trim() || "claude-sonnet-5",
   };
 }

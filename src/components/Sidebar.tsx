@@ -8,10 +8,6 @@ export function Sidebar() {
 
   return (
     <>
-      <header className="mobile-nav-bar">
-        <Link href="/" className="brand"><i /> Impulze</Link>
-        <span className="mobile-tagline">Intelligence beyond the charts.</span>
-      </header>
       <aside className="side">
         <div className="side-head">
           <Link href="/" className="brand"><i /> Impulze</Link>

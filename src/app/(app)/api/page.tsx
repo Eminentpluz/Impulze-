@@ -9,6 +9,8 @@ export default function DeveloperAPI(){
       <tr><td>GET</td><td><code>/api/v1/pools?mint=SOLANA_MINT</code></td><td>Pool lookup for a token mint</td></tr>
       <tr><td>GET</td><td><code>/api/v1/pools/POOL/ohlcv?timeframe=day&amp;limit=100</code></td><td>Historical pool OHLCV candles</td></tr>
       <tr><td>GET</td><td><code>/api/v1/health</code></td><td>Observed provider health and non-secret config status</td></tr>
+      <tr><td>GET</td><td><code>/api/v1/reports/daily</code></td><td>Daily Pulse report as JSON</td></tr>
+      <tr><td>GET</td><td><code>/api/v1/reports/daily?format=csv</code></td><td>Download daily Pulse report as CSV</td></tr>
       <tr><td>GET</td><td><code>/api/v1/wallets/WALLET/transfers</code></td><td>Wallet activity (Helius indexed history or limited RPC fallback)</td></tr>
       <tr><td>GET</td><td><code>/api/v1/wallets/WALLET/transfers?mint=MINT&amp;limit=50</code></td><td>Filter transfers by mint and page size</td></tr>
     </tbody></table></div></section>

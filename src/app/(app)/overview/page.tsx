@@ -43,7 +43,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
         </p>
         {coinError ? <ErrorState source="CoinGecko" error={new Error(coinError)} /> : !coins || coins.data.length === 0 ? <Empty>{query ? "No coins matched. Try the full name, ticker or CoinGecko ID." : "No market data returned."}</Empty> : (
           <>
-            <div className="tbl-wrap"><table>
+            <div className="coin-desktop-table"><div className="tbl-wrap"><table>
               <thead><tr><th>#</th><th>Coin</th><th className="r">Price</th><th className="r">24h</th><th className="r">Volume 24h</th><th className="r">Market cap</th></tr></thead>
               <tbody>{coins.data.map((coin) => (
                 <tr key={coin.id}>
@@ -55,7 +55,23 @@ export default async function Overview({ searchParams }: { searchParams: Promise
                   <td className="r num">{usdCompact(coin.marketCapUsd)}</td>
                 </tr>
               ))}</tbody>
-            </table></div>
+            </table></div></div>
+            <div className="coin-mobile-list">
+              {coins.data.map((coin) => (
+                <article className="coin-mobile-card" key={coin.id}>
+                  <div className="coin-mobile-heading">
+                    <span className="coin-rank">#{coin.rank ?? "—"}</span>
+                    <div className="coin-identity"><strong>{coin.name}</strong><span className="muted">{coin.symbol.toUpperCase()}</span><small>{coin.id}</small></div>
+                  </div>
+                  <div className="coin-mobile-metrics">
+                    <div><span>Price</span><strong className="num">{usdPrice(coin.priceUsd)}</strong></div>
+                    <div><span>24h change</span><strong className={`num ${cls(coin.change24hPct)}`}>{pct(coin.change24hPct)}</strong></div>
+                    <div><span>24h volume</span><strong className="num">{usdCompact(coin.volume24hUsd)}</strong></div>
+                    <div><span>Market cap</span><strong className="num">{usdCompact(coin.marketCapUsd)}</strong></div>
+                  </div>
+                </article>
+              ))}
+            </div>
             <Provenance meta={coins.meta} />
             {!query && <nav className="row" aria-label="Global market pages" style={{ justifyContent: "space-between", marginTop: 14 }}>
               <a className="btn ghost" href={pageHref(Math.max(1, page - 1))} aria-disabled={page === 1} style={page === 1 ? { opacity: .4, pointerEvents: "none" } : undefined}>Previous</a>

@@ -10,7 +10,7 @@ export const NAV: NavGroup[] = [
     { label: "Smart Money", href: "/smart-money" }, { label: "Market Crime Scene", href: "/crime-scene" }, { label: "AI Investigation", href: "/investigation" },
   ] },
   { title: "Research", items: [
-    { label: "Market Time Machine", href: null }, { label: "What If Simulator", href: "/whatif" }, { label: "Alpha Hunter", href: "/alpha" },
+    { label: "Market Time Machine", href: "/time-machine" }, { label: "What If Simulator", href: "/whatif" }, { label: "Alpha Hunter", href: "/alpha" },
     { label: "Rug Hall of Fame", href: null }, { label: "Prediction Ledger", href: null },
   ] },
   { title: "Ecosystem", items: [

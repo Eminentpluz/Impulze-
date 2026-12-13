@@ -85,16 +85,17 @@ export async function loadXRayIntel(mint: string, rpcUrl: string): Promise<XRayI
       const data = record(account?.data);
       const parsed = record(data?.parsed);
       const info = record(parsed?.info);
-      const owner = typeof info?.owner === "string" ? info.owner : typeof row.address === "string" ? row.address : "unknown";
+      const ownerResolved = typeof info?.owner === "string";
+      const owner = ownerResolved ? info.owner as string : typeof row.address === "string" ? row.address : "unknown";
       const amount = Number(raw) / (10 ** decimals);
-      return { owner, amount, sharePct: Number((raw * 1_000_000n) / supplyRaw) / 10_000 };
+      return { owner, ownerResolved, amount, sharePct: Number((raw * 1_000_000n) / supplyRaw) / 10_000 };
     }).sort((a,b) => b.sharePct-a.sharePct);
     const top10 = holders.slice(0,10).reduce((sum,row)=>sum+row.sharePct,0);
     holderChecks = [
       check("top-holder-concentration", "Top 10 account concentration", top10 >= 70 ? "warn" : "pass",
         `Top 10 token accounts represent ${top10.toFixed(2)}% of reported supply. Top 20 accounts only; accounts are not guaranteed to be independent holders.`, source),
-      check("holder-owner-resolution", "Wallet owner resolution", holders.some(h=>h.owner==="unknown") ? "unknown" : "pass",
-        holders.some(h=>h.owner==="unknown") ? "Some token-account owners could not be resolved." : "Owner addresses resolved where RPC account metadata was available; exchange and program accounts may still be present.", source),
+      check("holder-owner-resolution", "Wallet owner resolution", holders.some(h=>!h.ownerResolved) ? "unknown" : "pass",
+        holders.some(h=>!h.ownerResolved) ? "Some rows show token-account addresses because owner metadata could not be resolved." : "Owner addresses resolved from RPC account metadata; exchange and program accounts may still be present.", source),
     ];
   } else {
     holderChecks = [check("holder-concentration", "Holder concentration", "unknown", "Largest-account or supply data unavailable; concentration was not calculated.", source)];
@@ -116,7 +117,7 @@ export async function loadXRayIntel(mint: string, rpcUrl: string): Promise<XRayI
       ? extensions.map((name,i) => check(`token-extension-${i}`, name, "warn", `Token-2022 extension reported by RPC: ${name}. Its full behaviour is not simulated by this scan.`, source))
       : [check("token-2022-extensions", "Token-2022 extensions", "unknown", "Token-2022 mint detected, but parsed extension metadata was not returned. Extension risk remains unverified.", source)];
     if (extRows?.length === 0) extensionChecks = [check("token-2022-extensions", "Token-2022 extensions", "unknown", "RPC returned an empty extension list; this is not an independent binary-level extension audit.", source)];
-  } else if (mintAccount) {
+  } else if (mintAccount && mintAccount.owner === SPL_TOKEN) {
     extensionChecks = [check("token-extensions", "Token extensions", "pass", "Classic SPL Token program; Token-2022 extensions do not apply to this mint.", source)];
   } else {
     extensionChecks = [check("token-extensions", "Token extensions", "unknown", "Mint program metadata unavailable.", source)];
@@ -170,8 +171,8 @@ export async function loadXRayIntel(mint: string, rpcUrl: string): Promise<XRayI
       } catch { /* creation transaction may be outside RPC history or unavailable */ }
     }
     creatorChecks = [
-      check("mint-deployer-candidate", "Mint creation fee-payer candidate", deployerCandidate ? "unknown" : "unknown",
-        deployerCandidate ? `Earliest signature in the returned sample has fee-payer candidate ${deployerCandidate}. This is not verified creator attribution.` : "Could not resolve a mint-creation fee-payer candidate from the returned signature sample.", source),
+      check("mint-deployer-candidate", "Oldest sampled signature fee payer", "unknown",
+        deployerCandidate ? `The oldest signature in the returned sample has fee payer ${deployerCandidate}. This may not be the mint creator.` : "Could not resolve the fee payer for the oldest signature in the returned sample.", source),
       check("creator-wallet-history", "Creator wallet history", "unknown", "Wallet funding, token launches, linked wallets and historical rug patterns are not assessed yet.", "not-inspected"),
     ];
   } else {

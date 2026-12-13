@@ -6,6 +6,7 @@ import { METRICS } from "../../../bubble/types.ts";
 import { applyFilters, NO_FILTERS, type Filters } from "../../../bubble/filters.ts";
 import { buildBubbles, labelMode } from "../../../bubble/metrics.ts";
 import { packCircles } from "../../../bubble/pack.ts";
+import { usdPrice } from "../../../lib/format.ts";
 type Props={markets:MarketInput[];fetchedAt:number|null;stale:boolean;error:string|null;initialQuery?:string;searchedMint?:string|null};
 const W=920,H=510;
 const money=(n:number|null)=>n===null||!Number.isFinite(n)?"—":new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",notation:"compact",maximumFractionDigits:2}).format(n);
@@ -56,7 +57,7 @@ export default function BubbleUniverse({markets,fetchedAt,stale,error,initialQue
     <div className="bu-legend"><span><i className="bu-dot low"/> Lower {labels[metric]}</span><span><i className="bu-dot high"/> Higher {labels[metric]}</span><span className="muted">Pool colours are stable across refreshes. Select a sphere to inspect its pool.</span></div>
    </section>}
   {chosen&&<section className="bu-detail"><div className="bu-detail-head"><div><span className="bu-kicker">SELECTED POOL</span><h2>{chosen.input.name}</h2><p>{chosen.input.symbol} · {chosen.input.dex??"DEX not reported"}</p></div><button className="bu-reset" onClick={()=>setSelected(null)}>Close</button></div>
-   <div className="bu-detail-grid">{[["Price",money(chosen.input.priceUsd)],["Liquidity",money(chosen.input.liquidityUsd)],["24h volume",money(chosen.input.volume24hUsd)],["24h change",chosen.input.change24hPct===null?"—":`${chosen.input.change24hPct>=0?"+":""}${chosen.input.change24hPct.toFixed(2)}%`]].map(([k,v])=><div key={k}><span>{k}</span><strong>{v}</strong></div>)}</div>
+   <div className="bu-detail-grid">{[["Price",chosen.input.priceUsd===null?"—":usdPrice(chosen.input.priceUsd)],["Liquidity",money(chosen.input.liquidityUsd)],["24h volume",money(chosen.input.volume24hUsd)],["24h change",chosen.input.change24hPct===null?"—":`${chosen.input.change24hPct>=0?"+":""}${chosen.input.change24hPct.toFixed(2)}%`]].map(([k,v])=><div key={k}><span>{k}</span><strong>{v}</strong></div>)}</div>
    <div className="bu-addresses"><div><span>Mint</span><code>{chosen.input.mint??"Not supplied by provider"}</code></div><div><span>Pool address</span><code>{chosen.input.poolAddress??"Not supplied"}</code></div></div>
    {chosen.input.mint&&<a className="btn" href={`/xray?mint=${encodeURIComponent(chosen.input.mint)}`}>Open Token X-Ray ↗</a>}
   </section>}

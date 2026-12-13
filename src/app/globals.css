@@ -395,3 +395,10 @@ input:focus, button:focus-visible, a:focus-visible { outline: 2px solid var(--vi
   .bu-wallet-row strong{font-size:7.5px}
   .bu-wallet-header{font-size:7.5px}
 }
+
+@media(max-width:900px){
+  .side .mobile-feature-section{width:100%;padding:8px 8px 7px;border:1px solid var(--border);border-radius:9px;background:rgba(18,18,26,.92)}
+  .side .mobile-feature-heading{display:block;margin:0 0 6px;color:#c9b8f5;font-size:9px;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
+  .side .mobile-feature-list{padding:0;gap:5px}
+  .side .mobile-category-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}

@@ -13,3 +13,18 @@ test("accuracy excludes open and unverified forecasts from its denominator",()=>
  const stats=forecastAccuracy(["hit","miss","open","unverified"]);
  assert.deepEqual(stats,{resolved:2,hits:1,misses:1,accuracyPct:50,unverified:1,open:1});
 });
+
+import {resolveExpiryClose} from "../src/engines/reputation/prediction-ledger.ts";
+import type {OhlcvCandle} from "../src/lib/providers/geckoterminal.ts";
+test("expiry resolver uses the latest completed one-minute candle before expiry",()=>{
+ const candles:OhlcvCandle[]=[
+  {timestamp:240,open:4,high:5,low:3,close:4.5,volume:10},
+  {timestamp:180,open:3,high:4,low:2,close:3.5,volume:8},
+  {timestamp:120,open:2,high:3,low:1,close:2.5,volume:5},
+ ];
+ assert.deepEqual(resolveExpiryClose(candles,300_000),{price:3.5,priceAt:240_000});
+});
+test("expiry resolver refuses candles too far before expiry",()=>{
+ const candles:OhlcvCandle[]=[{timestamp:60,open:1,high:1,low:1,close:1,volume:1}];
+ assert.equal(resolveExpiryClose(candles,600_000),null);
+});

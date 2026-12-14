@@ -11,7 +11,7 @@ export const NAV: NavGroup[] = [
   ] },
   { title: "Research", items: [
     { label: "Market Time Machine", href: "/time-machine" }, { label: "What If Simulator", href: "/whatif" },
-    { label: "Rug Hall of Fame", href: null }, { label: "Prediction Ledger", href: "/prediction-ledger" },
+    { label: "Rug Hall of Fame", href: "/rug-hall-of-fame" }, { label: "Prediction Ledger", href: "/prediction-ledger" },
   ] },
   { title: "Ecosystem", items: [
     { label: "Developer API", href: "/api" }, { label: "Media & Reports", href: "/reports" },

@@ -608,4 +608,10 @@ html[data-density="compact"] .main .card{padding:11px;margin-bottom:10px}
 html[data-density="compact"] .main{padding-top:20px}
 html[data-motion="off"] *,html[data-motion="off"] *::before,html[data-motion="off"] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 @media(max-width:600px){.settings-heading{align-items:center}.settings-row{gap:10px;padding:13px 0}.settings-copy p{font-size:10px}.settings-actions{align-items:flex-start;flex-direction:column}.settings-saved{font-size:10px}}
+.settings-accent-options{display:flex;gap:9px;padding-top:14px}
+.settings-accent-options button{display:flex;align-items:center;gap:8px;padding:9px 13px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font:inherit;font-size:12px;cursor:pointer}
+.settings-accent-options button.selected{border-color:var(--violet);background:color-mix(in srgb,var(--violet),transparent 88%)}
+.accent-swatch{width:11px;height:11px;border-radius:50%;display:inline-block}
+.accent-swatch.violet{background:#8155e9}.accent-swatch.cyan{background:#22c4dc}
+html[data-accent="cyan"]{--violet:#159bb5;--violet-2:#67e8f9}
 

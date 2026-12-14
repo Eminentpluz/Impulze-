@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildBubbles, intensity, intensityColor, labelMode, lerpColor, momentumColor, radiusFor } from "../src/bubble/metrics.ts";
+import { walletBubbleSizes } from "../src/bubble/wallet-bubble-sizing.ts";
 import { applyFilters, matchesQuery, NO_FILTERS } from "../src/bubble/filters.ts";
 import { computeConcentration } from "../src/bubble/concentration.ts";
 import { buildConnections, parseTransfers, summarizeTransfers } from "../src/bubble/transfers.ts";
@@ -21,6 +22,15 @@ const row = (o: Partial<MarketInput> & { symbol: string }): MarketInput => ({
   capturedAt: "2026-12-12T10:00:00Z", source: "geckoterminal", ...o,
 });
 const RANGE = { minR: 12, maxR: 80 };
+
+test("holder cluster bubbles scale by token balance without flattening sub-one balances", () => {
+  const sizes = walletBubbleSizes([0.05, 0.2, 1, 100]);
+  assert.equal(sizes.length, 4);
+  assert.ok(sizes[0]! < sizes[1]! && sizes[1]! < sizes[2]! && sizes[2]! < sizes[3]!);
+  assert.ok(sizes[0]! >= 42 && sizes[3]! <= 84);
+  assert.ok(walletBubbleSizes([null, 0, -1]).every((size) => size === 42));
+  assert.deepEqual(walletBubbleSizes([5, 5, 5]), [Math.sqrt((42 ** 2 + 84 ** 2) / 2), Math.sqrt((42 ** 2 + 84 ** 2) / 2), Math.sqrt((42 ** 2 + 84 ** 2) / 2)]);
+});
 
 // ---- sizing and colour
 test("intensity is log-normalised, bounded, monotonic; degenerate domains are safe", () => {

@@ -1,29 +1,50 @@
 import { createGeckoTerminal } from "../../../lib/providers/geckoterminal.ts";
 import { usdCompact, pct } from "../../../lib/format.ts";
-import { Shell, Provenance, ErrorState } from "../../../components/ui.tsx";
+import { Shell, Provenance, ErrorState, Empty } from "../../../components/ui.tsx";
 import { scorePools } from "../../../radar/pool-intelligence.ts";
 export const dynamic = "force-dynamic";
 const terminal = createGeckoTerminal();
 const changeClass = (v: number | null) => v === null || v === 0 ? "muted" : v > 0 ? "pos" : "neg";
-export default async function PulseRadar() {
-  let result: Awaited<ReturnType<typeof terminal.trendingPools>> | null = null;
-  let error = "";
+type SortKey="pulse"|"liquidity"|"volume"|"change";
+export default async function PulseRadar({searchParams}:{searchParams:Promise<{q?:string;sort?:string;minLiquidity?:string;minVolume?:string;momentum?:string}>}) {
+  const params=await searchParams,q=(params.q??"").trim().slice(0,100);
+  const sort:SortKey=params.sort==="liquidity"||params.sort==="volume"||params.sort==="change"?params.sort:"pulse";
+  const parseMin=(value?:string)=>{if(!value)return null;const n=Number(value);return Number.isFinite(n)&&n>=0?Math.min(n,1_000_000_000_000):null;};
+  const minLiquidity=parseMin(params.minLiquidity),minVolume=parseMin(params.minVolume);
+  const momentum=params.momentum==="positive"||params.momentum==="negative"?params.momentum:"all";
+  let result: Awaited<ReturnType<typeof terminal.trendingPools>> | null = null,error="";
   try { result = await terminal.trendingPools(); }
   catch (e) { error = e instanceof Error ? e.message : "Provider unavailable"; }
-  const rows = scorePools(result?.data ?? []);
+  const observed=scorePools(result?.data??[]);
+  const filtered=observed.filter(pool=>{
+    const matchesQuery=!q||pool.name.toLowerCase().includes(q.toLowerCase())||(pool.dex??"").toLowerCase().includes(q.toLowerCase())||(pool.baseTokenAddress??"").toLowerCase().includes(q.toLowerCase());
+    const matchesLiquidity=minLiquidity===null||(pool.liquidityUsd!==null&&pool.liquidityUsd>=minLiquidity);
+    const matchesVolume=minVolume===null||(pool.volume24hUsd!==null&&pool.volume24hUsd>=minVolume);
+    const matchesMomentum=momentum==="all"||(pool.change24hPct!==null&&(momentum==="positive"?pool.change24hPct>0:pool.change24hPct<0));
+    return matchesQuery&&matchesLiquidity&&matchesVolume&&matchesMomentum;
+  }).sort((a,b)=>sort==="liquidity"?(b.liquidityUsd??-1)-(a.liquidityUsd??-1):sort==="volume"?(b.volume24hUsd??-1)-(a.volume24hUsd??-1):sort==="change"?(b.change24hPct??-Infinity)-(a.change24hPct??-Infinity):((b.pulse.score??-1)-(a.pulse.score??-1)));
   return (
-    <Shell title="Pulse Radar" sub="Discover observed Solana market activity and compare emerging pools.">
+    <Shell title="Pulse Radar" sub="Scan observed Solana pools, filter market conditions and compare transparent Pulse signals.">
       <section className="card">
-        <h2>Observed pools · {rows.length}</h2>
+        <h2>Live market scanner · {filtered.length} / {observed.length} pools</h2>
         <p className="muted">Pulse is a transparent 0–100 heuristic from reported liquidity (30%), volume-to-liquidity turnover (20%) and positive 24h momentum (30%). Missing inputs are excluded and remaining weights are renormalised. It is not a prediction or investment rating.</p>
-        {error ? <ErrorState source="GeckoTerminal" error={new Error(error)} /> : (
+        <form method="get" action="/radar" className="row" style={{marginBottom:14}}>
+          <input name="q" type="search" defaultValue={q} placeholder="Search pool, DEX or mint" aria-label="Search observed pools"/>
+          <input name="minLiquidity" type="number" min="0" defaultValue={minLiquidity??""} placeholder="Min liquidity USD" aria-label="Minimum liquidity USD"/>
+          <input name="minVolume" type="number" min="0" defaultValue={minVolume??""} placeholder="Min 24h volume USD" aria-label="Minimum 24 hour volume USD"/>
+          <select name="momentum" defaultValue={momentum} aria-label="Momentum filter"><option value="all">All momentum</option><option value="positive">Positive change</option><option value="negative">Negative change</option></select>
+          <select name="sort" defaultValue={sort} aria-label="Sort scanner results"><option value="pulse">Sort: Pulse</option><option value="liquidity">Sort: Liquidity</option><option value="volume">Sort: Volume</option><option value="change">Sort: 24h change</option></select>
+          <button className="btn" type="submit">Apply filters</button>
+          <a className="btn ghost" href="/radar">Reset</a>
+        </form>
+        {error ? <ErrorState source="GeckoTerminal" error={new Error(error)} /> : filtered.length===0 ? <Empty>No observed pools match these scanner filters. Missing metric values are excluded when that metric is filtered.</Empty> : (
           <div className="tbl-wrap">
             <table>
               <thead><tr><th>Rank</th><th>Pool</th><th>DEX</th><th className="r">Pulse</th><th className="r">Coverage</th><th className="r">Liquidity</th><th className="r">Volume 24h</th><th className="r">24h</th><th>Investigate</th></tr></thead>
-              <tbody>{rows.map((pool, index) => (
+              <tbody>{filtered.map((pool, index) => (
                 <tr key={pool.address}>
                   <td>{index + 1}</td><td>{pool.name}</td><td>{pool.dex ?? "—"}</td>
-                  <td className="r num">{pool.pulse.score === null ? "—" : `${pool.pulse.score}/100`}</td>
+                  <td className="r num">{pool.pulse.score === null ? "—" : pool.pulse.score+"/100"}</td>
                   <td className="r num">{pool.pulse.coverage}%</td>
                   <td className="r num">{usdCompact(pool.liquidityUsd)}</td>
                   <td className="r num">{usdCompact(pool.volume24hUsd)}</td>

@@ -13,8 +13,7 @@ export type XRayOutcome =
   | { ok: false; kind: "invalid-input" | "provider-unavailable"; message: string };
 
 const LIMITATIONS = [
-  "Authority checks cover only mint and freeze authority and the token program.",
-  "Holder concentration, liquidity lock/burn, honeypot/sellability and creator history are NOT assessed by this report.",
+  "This authority section covers mint authority, freeze authority and token program only; see the additional sections for their separate coverage and limitations.",
   "A clean result is not a safety guarantee.",
 ];
 

@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useState} from "react";
+import {isAlertTriggered,selectObservedChange} from "../engines/alerts/thresholds.ts";
 type Rule={id:string;mint:string;direction:"below"|"above";threshold:number;lastNotifiedAt:number};
 type Check={id:string;label:string;change:number|null;message:string};
 const KEY="impulze.alert-rules.v1";
@@ -26,8 +27,9 @@ export function NotificationsClient(){
         if(!response.ok||!payload.ok||!Array.isArray(payload.data))throw new Error(payload.error??"Market data unavailable");
         const changes=payload.data.map(p=>p.change24hPct).filter((v):v is number=>typeof v==="number"&&Number.isFinite(v));
         if(!changes.length){out.push({id:rule.id,label:rule.mint.slice(0,6)+"…",change:null,message:"No 24h change data"});continue;}
-        const observed=rule.direction==="below"?Math.min(...changes):Math.max(...changes);
-        const triggered=rule.direction==="below"?observed<=rule.threshold:observed>=rule.threshold;
+        const observed=selectObservedChange(changes,rule.direction);
+        if(observed===null){out.push({id:rule.id,label:rule.mint.slice(0,6)+"…",change:null,message:"No finite 24h change data"});continue;}
+        const triggered=isAlertTriggered(observed,rule.direction,rule.threshold);
         out.push({id:rule.id,label:payload.data[0]?.name??rule.mint.slice(0,6)+"…",change:observed,message:triggered?"Threshold reached":"No alert"});
         if(triggered&&"Notification"in window&&Notification.permission==="granted"&&Date.now()-rule.lastNotifiedAt>15*60*1000){
           new Notification("Impulze market alert",{body:rule.mint.slice(0,6)+"… 24h change "+(observed>0?"+":"")+observed.toFixed(2)+"% ("+(rule.direction==="below"?"≤":"≥")+" "+(rule.threshold>0?"+":"")+rule.threshold+"%)."});

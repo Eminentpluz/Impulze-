@@ -170,7 +170,7 @@ export async function loadXRayIntel(mint: string, rpcUrl: string): Promise<XRayI
     const signature = typeof oldest?.signature === "string" ? oldest.signature : null;
     if (signature) {
       try {
-        const tx = record(await rpc(rpcUrl, "getTransaction", [signature, { encoding: "jsonParsed", maxSupportedTransactionVersion: 0, commitment: "confirmed" }]));
+        const tx = record(await rpc(rpcUrl, "getTransaction", [signature, { encoding: "jsonParsed", maxSupportedTransactionVersion: 1, commitment: "confirmed" }]));
         const transaction = record(tx?.transaction);
         const message = record(transaction?.message);
         const keys = Array.isArray(message?.accountKeys) ? message.accountKeys : [];
@@ -180,8 +180,8 @@ export async function loadXRayIntel(mint: string, rpcUrl: string): Promise<XRayI
       } catch { /* creation transaction may be outside RPC history or unavailable */ }
     }
     creatorChecks = [
-      check("mint-deployer-candidate", "Oldest sampled signature fee payer", "unknown",
-        deployerCandidate ? `The oldest signature in the returned sample has fee payer ${deployerCandidate}. This may not be the mint creator.` : "Could not resolve the fee payer for the oldest signature in the returned sample.", source),
+      check("mint-deployer-candidate", "Oldest sampled fee payer candidate", deployerCandidate ? "warn" : "unknown",
+        deployerCandidate ? `Observed fee payer candidate: ${deployerCandidate}. This is an on-chain transaction participant, not verified creator attribution.` : "Could not resolve the fee payer for the oldest signature in the returned sample.", source),
       check("creator-wallet-history", "Creator wallet history", "unknown", "Wallet funding, token launches, linked wallets and historical rug patterns are not assessed yet.", "not-inspected"),
     ];
   } else {

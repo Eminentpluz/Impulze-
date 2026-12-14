@@ -1,13 +1,13 @@
 import { createGeckoTerminal } from "../../../lib/providers/geckoterminal.ts";
 import { usdCompact, pct } from "../../../lib/format.ts";
 import { Shell, Provenance, ErrorState, Empty } from "../../../components/ui.tsx";
-import { scorePools } from "../../../radar/pool-intelligence.ts";
+import { discoverAlphaCandidates, scorePools } from "../../../radar/pool-intelligence.ts";
 export const dynamic = "force-dynamic";
 const terminal = createGeckoTerminal();
 const changeClass = (v: number | null) => v === null || v === 0 ? "muted" : v > 0 ? "pos" : "neg";
 type SortKey="pulse"|"liquidity"|"volume"|"change";
-export default async function PulseRadar({searchParams}:{searchParams:Promise<{q?:string;sort?:string;minLiquidity?:string;minVolume?:string;momentum?:string}>}) {
-  const params=await searchParams,q=(params.q??"").trim().slice(0,100);
+export default async function PulseRadar({searchParams}:{searchParams:Promise<{q?:string;sort?:string;minLiquidity?:string;minVolume?:string;momentum?:string;view?:string}>}) {
+  const params=await searchParams,q=(params.q??"").trim().slice(0,100),view=params.view==="new"||params.view==="discovery"?params.view:"trending";
   const sort:SortKey=params.sort==="liquidity"||params.sort==="volume"||params.sort==="change"?params.sort:"pulse";
   const parseMin=(value?:string)=>{if(!value)return null;const n=Number(value);return Number.isFinite(n)&&n>=0?Math.min(n,1_000_000_000_000):null;};
   const minLiquidity=parseMin(params.minLiquidity),minVolume=parseMin(params.minVolume);
@@ -26,9 +26,9 @@ export default async function PulseRadar({searchParams}:{searchParams:Promise<{q
   return (
     <Shell title="Pulse Radar" sub="Scan observed Solana pools, filter market conditions and compare transparent Pulse signals.">
       <section className="card">
-        <h2>Live market scanner · {filtered.length} / {observed.length} pools</h2>
-        <p className="muted">Pulse is a transparent 0–100 heuristic from reported liquidity (30%), volume-to-liquidity turnover (20%) and positive 24h momentum (30%). Missing inputs are excluded and remaining weights are renormalised. It is not a prediction or investment rating.</p>
-        <form method="get" action="/radar" className="row" style={{marginBottom:14}}>
+        <h2>{view==="trending"?"Trending market scanner":view==="new"?"New pool discoveries":"Qualified discoveries"} · {filtered.length} / {observed.length} pools</h2>
+        <p className="muted">New-pool discovery requires at least 75% metric coverage. Pulse is a transparent 0–100 heuristic from reported liquidity (30%), volume-to-liquidity turnover (20%) and positive 24h momentum (30%). Missing inputs are excluded and remaining weights are renormalised. It is not a prediction or investment rating.</p>
+        <form method="get" action="/radar" className="row" style={{marginBottom:14}}>\n          <select name="view" defaultValue={view} aria-label="Discovery source"><option value="trending">Trending pools</option><option value="new">New pools</option><option value="discovery">New + trending discoveries</option></select>
           <input name="q" type="search" defaultValue={q} placeholder="Search pool, DEX or mint" aria-label="Search observed pools"/>
           <input name="minLiquidity" type="number" min="0" defaultValue={minLiquidity??""} placeholder="Min liquidity USD" aria-label="Minimum liquidity USD"/>
           <input name="minVolume" type="number" min="0" defaultValue={minVolume??""} placeholder="Min 24h volume USD" aria-label="Minimum 24 hour volume USD"/>
@@ -37,13 +37,13 @@ export default async function PulseRadar({searchParams}:{searchParams:Promise<{q
           <button className="btn" type="submit">Apply filters</button>
           <a className="btn ghost" href="/radar">Reset</a>
         </form>
-        {error ? <ErrorState source="GeckoTerminal" error={new Error(error)} /> : filtered.length===0 ? <Empty>No observed pools match these scanner filters. Missing metric values are excluded when that metric is filtered.</Empty> : (
+        {errors.length>0&&<p className="banner">A data feed failed: {errors.join("; ")}. Results include successful feeds only.</p>}\n        {errors.length>0&&filtered.length===0 ? <ErrorState source="GeckoTerminal" error={new Error(errors.join("; "))} /> : filtered.length===0 ? <Empty>No observed pools match these scanner filters. Missing metric values are excluded when that metric is filtered.</Empty> : (
           <div className="tbl-wrap">
             <table>
-              <thead><tr><th>Rank</th><th>Pool</th><th>DEX</th><th className="r">Pulse</th><th className="r">Coverage</th><th className="r">Liquidity</th><th className="r">Volume 24h</th><th className="r">24h</th><th>Investigate</th></tr></thead>
+              <thead><tr><th>Rank</th><th>Pool</th>{view!=="trending"&&<th>Discovery</th>}<th>DEX</th><th className="r">Pulse</th><th className="r">Coverage</th><th className="r">Liquidity</th><th className="r">Volume 24h</th><th className="r">24h</th><th>Investigate</th></tr></thead>
               <tbody>{filtered.map((pool, index) => (
                 <tr key={pool.address}>
-                  <td>{index + 1}</td><td>{pool.name}</td><td>{pool.dex ?? "—"}</td>
+                  <td>{index + 1}</td><td>{pool.name}</td>{view!=="trending"&&<td>{pool.discoverySource==="new-pool-feed"?"New pool":"Trending feed"}</td>}<td>{pool.dex ?? "—"}</td>
                   <td className="r num">{pool.pulse.score === null ? "—" : pool.pulse.score+"/100"}</td>
                   <td className="r num">{pool.pulse.coverage}%</td>
                   <td className="r num">{usdCompact(pool.liquidityUsd)}</td>
@@ -55,7 +55,7 @@ export default async function PulseRadar({searchParams}:{searchParams:Promise<{q
             </table>
           </div>
         )}
-        {result && <Provenance meta={result.meta} />}
+        {result && <Provenance meta={result.meta} />}{newResult && <Provenance meta={newResult.meta} />}
       </section>
     </Shell>
   );

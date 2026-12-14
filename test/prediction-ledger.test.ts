@@ -1,6 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {evaluateForecast,forecastAccuracy} from "../src/engines/reputation/prediction-ledger.ts";
+import {evaluateForecast,forecastAccuracy,resolveExpiryClose} from "../src/engines/reputation/prediction-ledger.ts";
+import type {OhlcvCandle} from "../src/lib/providers/geckoterminal.ts";
 test("forecast remains open before expiry and unverified after expiry without a price",()=>{
  assert.equal(evaluateForecast({direction:"above",targetPrice:2,currentPrice:3,expiresAt:200,now:199}),"open");
  assert.equal(evaluateForecast({direction:"above",targetPrice:2,currentPrice:null,expiresAt:200,now:200}),"unverified");
@@ -14,8 +15,6 @@ test("accuracy excludes open and unverified forecasts from its denominator",()=>
  assert.deepEqual(stats,{resolved:2,hits:1,misses:1,accuracyPct:50,unverified:1,open:1});
 });
 
-import {resolveExpiryClose} from "../src/engines/reputation/prediction-ledger.ts";
-import type {OhlcvCandle} from "../src/lib/providers/geckoterminal.ts";
 test("expiry resolver uses the latest completed one-minute candle before expiry",()=>{
  const candles:OhlcvCandle[]=[
   {timestamp:240,open:4,high:5,low:3,close:4.5,volume:10},

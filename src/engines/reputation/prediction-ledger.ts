@@ -1,3 +1,5 @@
+import type {OhlcvCandle} from "../../lib/providers/geckoterminal.ts";
+
 export type ForecastDirection="above"|"below";
 export type ForecastOutcome="open"|"hit"|"miss"|"unverified";
 export interface ForecastObservation {direction:ForecastDirection;targetPrice:number;currentPrice:number|null;expiresAt:number;now:number;}
@@ -15,7 +17,6 @@ export function forecastAccuracy(outcomes:ForecastOutcome[]):{resolved:number;hi
  return {resolved,hits,misses,accuracyPct:resolved?hits/resolved*100:null,unverified:outcomes.filter(v=>v==="unverified").length,open:outcomes.filter(v=>v==="open").length};
 }
 
-import type {OhlcvCandle} from "../../lib/providers/geckoterminal.ts";
 /** Resolve against the latest completed 1-minute candle at or before expiry. */
 export function resolveExpiryClose(candles:OhlcvCandle[],expiresAt:number,maxGapSeconds=180):{price:number;priceAt:number}|null{
  const expirySeconds=Math.floor(expiresAt/1000);

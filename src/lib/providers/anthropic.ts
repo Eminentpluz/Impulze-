@@ -12,7 +12,7 @@ export function createAnthropic(apiKey:string,model="claude-sonnet-5",client?:Ht
   const http=client??createHttpClient({source:"anthropic",baseUrl:"https://api.anthropic.com/v1",headers:{"x-api-key":apiKey,"anthropic-version":"2023-06-01"},retries:0,timeoutMs:20_000,cacheTtlMs:0,health:trackerFor("anthropic")});
   return {
     id:"anthropic" as const,
-    summarizeEvidence(evidence:unknown){
+    summarizeEvidence(evidence:unknown,question=""){
       return http.post<string>("/messages",{
         body:{
           model,max_tokens:1200,

@@ -4,7 +4,7 @@ export interface NavGroup { title: string | null; items: NavItem[] }
 /** href: null = planned module, rendered disabled (never a dead link). Roadmap in docs/FEATURES.md. */
 export const NAV: NavGroup[] = [
   { title: null, items: [{ label: "Overview", href: "/overview" }, { label: "Data Health", href: "/status" }] },
-  { title: "Intelligence", items: [
+  { title: "On-chain", items: [
     { label: "Pulse Radar", href: "/radar" }, { label: "Bubble Universe", href: "/bubble" },
     { label: "Token X-Ray", href: "/xray" }, { label: "Token DNA", href: "/dna" },
     { label: "Smart Money", href: "/smart-money" }, { label: "AI Investigation", href: "/investigation" }, { label: "Narrative Radar", href: "/narrative-radar" },

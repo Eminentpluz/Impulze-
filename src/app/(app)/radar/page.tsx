@@ -1,30 +1,16 @@
 import { createGeckoTerminal } from "../../../lib/providers/geckoterminal.ts";
 import { usdCompact, pct } from "../../../lib/format.ts";
 import { Shell, Provenance, ErrorState } from "../../../components/ui.tsx";
-import { calculatePulse } from "../../../radar/pulse-score.ts";
-
+import { scorePools } from "../../../radar/pool-intelligence.ts";
 export const dynamic = "force-dynamic";
 const terminal = createGeckoTerminal();
 const changeClass = (v: number | null) => v === null || v === 0 ? "muted" : v > 0 ? "pos" : "neg";
-
 export default async function PulseRadar() {
   let result: Awaited<ReturnType<typeof terminal.trendingPools>> | null = null;
   let error = "";
-  try {
-    result = await terminal.trendingPools();
-  } catch (e) {
-    error = e instanceof Error ? e.message : "Provider unavailable";
-  }
-
-  const rows = (result?.data ?? []).map((pool) => ({
-    ...pool,
-    pulse: calculatePulse({
-      liquidityUsd: pool.liquidityUsd,
-      volume24hUsd: pool.volume24hUsd,
-      change24hPct: pool.change24hPct,
-    }),
-  })).sort((a, b) => (b.pulse.score ?? -1) - (a.pulse.score ?? -1));
-
+  try { result = await terminal.trendingPools(); }
+  catch (e) { error = e instanceof Error ? e.message : "Provider unavailable"; }
+  const rows = scorePools(result?.data ?? []);
   return (
     <Shell title="Pulse Radar" sub="Discover observed Solana market activity and compare emerging pools.">
       <section className="card">

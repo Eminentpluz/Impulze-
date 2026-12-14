@@ -5,13 +5,13 @@ import { useEffect, useState } from "react";
 type Preferences = {
   motion: boolean;
   compact: boolean;
-  confirmExternalLinks: boolean;
+  accent: "violet" | "cyan";
 };
 
 const DEFAULTS: Preferences = {
   motion: true,
   compact: false,
-  confirmExternalLinks: true,
+  accent: "violet",
 };
 const STORAGE_KEY = "impulze:preferences:v1";
 
@@ -23,7 +23,7 @@ function readPreferences(): Preferences {
     return {
       motion: typeof parsed.motion === "boolean" ? parsed.motion : DEFAULTS.motion,
       compact: typeof parsed.compact === "boolean" ? parsed.compact : DEFAULTS.compact,
-      confirmExternalLinks: typeof parsed.confirmExternalLinks === "boolean" ? parsed.confirmExternalLinks : DEFAULTS.confirmExternalLinks,
+      accent: parsed.accent === "cyan" ? "cyan" : "violet",
     };
   } catch {
     return DEFAULTS;
@@ -58,6 +58,7 @@ export default function SettingsPage() {
     if (!ready) return;
     document.documentElement.dataset.motion = preferences.motion ? "on" : "off";
     document.documentElement.dataset.density = preferences.compact ? "compact" : "comfortable";
+    document.documentElement.dataset.accent = preferences.accent;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(preferences));
     setSaved(true);
     const timeout = window.setTimeout(() => setSaved(false), 1400);
@@ -89,9 +90,11 @@ export default function SettingsPage() {
       </section>
 
       <section className="card settings-section">
-        <div className="settings-section-head"><div><h2>Privacy & external links</h2><p>Choose how this browser handles navigation away from Impulze.</p></div><span className="settings-icon">↗</span></div>
-        <Toggle checked={preferences.confirmExternalLinks} onChange={(v) => update("confirmExternalLinks", v)} label="External-link confirmation preference"
-          description="Preference saved locally. Link confirmation is not yet enforced by every feature." />
+        <div className="settings-section-head"><div><h2>Accent colour</h2><p>Choose the highlight colour used across supported interface elements.</p></div><span className="settings-icon">◈</span></div>
+        <div className="settings-accent-options" role="group" aria-label="Accent colour">
+          <button type="button" className={preferences.accent === "violet" ? "selected" : ""} aria-pressed={preferences.accent === "violet"} onClick={() => update("accent", "violet")}><i className="accent-swatch violet" />Violet</button>
+          <button type="button" className={preferences.accent === "cyan" ? "selected" : ""} aria-pressed={preferences.accent === "cyan"} onClick={() => update("accent", "cyan")}><i className="accent-swatch cyan" />Cyan</button>
+        </div>
       </section>
 
       <section className="card settings-info">

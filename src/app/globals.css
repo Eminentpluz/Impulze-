@@ -648,3 +648,31 @@ html[data-theme="light"] .settings-theme-options button{background:#fff;color:va
 .theme-preview-dark{color:#e9e1ff;background:linear-gradient(135deg,#15121e,#30204e);border:1px solid #4b3b65}
 .theme-preview-light{color:#5d3ba0;background:linear-gradient(135deg,#fff,#e9e2f5);border:1px solid #d7cde8}
 @media(max-width:600px){.settings-theme-options{gap:7px}.settings-theme-options button{padding:9px;gap:8px}.theme-preview{width:34px;height:34px}}
+
+
+/* Consistent navigation typography across every category and breakpoint. */
+.side .group-title-link h4,
+.side .group h4 {
+  font-size: 12px !important;
+  line-height: 1.35;
+  font-weight: 700;
+}
+.side .nav {
+  font-size: 12px;
+  line-height: 1.35;
+}
+@media (max-width: 900px) {
+  .side .mobile-category-tab,
+  .side .mobile-feature-heading,
+  .side .mobile-feature-list .nav {
+    font-size: 10px !important;
+    line-height: 1.3;
+  }
+  .side .mobile-category-tab,
+  .side .mobile-feature-heading {
+    font-weight: 700;
+  }
+  .side .mobile-feature-list .nav {
+    font-weight: 500;
+  }
+}

@@ -2,6 +2,7 @@ import { createGeckoTerminal } from "../../../lib/providers/geckoterminal.ts";
 import { usdCompact, pct } from "../../../lib/format.ts";
 import { Shell, Provenance, ErrorState, Empty } from "../../../components/ui.tsx";
 import { discoverAlphaCandidates, scorePools, type ScoredPool, type AlphaCandidate } from "../../../radar/pool-intelligence.ts";
+import { dedupeTokenPools } from "../../../radar/token-discovery.ts";
 export const dynamic = "force-dynamic";
 const terminal = createGeckoTerminal();
 const changeClass = (v: number | null) => v === null || v === 0 ? "muted" : v > 0 ? "pos" : "neg";
@@ -34,7 +35,7 @@ export default async function PulseRadar({searchParams}:{searchParams:Promise<{q
   }
 
   const observed: (ScoredPool | AlphaCandidate)[] = view === "trending" || view === "anomalies"
-    ? scorePools(trending?.data ?? [])
+    ? scorePools(dedupeTokenPools(trending?.data ?? []))
     : discoverAlphaCandidates(fresh?.data ?? [], view === "discovery" ? (trending?.data ?? []) : [], 75);
   const filtered = observed.filter(pool => {
     if (view === "anomalies") { const turnover = pool.liquidityUsd && pool.volume24hUsd ? pool.volume24hUsd / pool.liquidityUsd : null; if (!(Math.abs(pool.change24hPct ?? 0) >= 30 || (turnover ?? 0) >= 10)) return false; }
@@ -49,7 +50,7 @@ export default async function PulseRadar({searchParams}:{searchParams:Promise<{q
   return (
     <Shell title="Pulse Radar" sub="One market discovery workspace for trending pools, new launches and transparent Pulse signals.">
       <section className="card">
-        <h2>{heading} · {filtered.length} / {observed.length} pools</h2>
+        <h2>{heading} · {filtered.length} / {observed.length} tokens</h2>
         <p className="muted">Anomaly leads use the prior thresholds of absolute 24h movement ≥30% or volume-to-liquidity turnover ≥10×. Pulse is a transparent 0–100 heuristic from reported liquidity (30%), volume-to-liquidity turnover (20%) and positive 24h momentum (30%). New-pool discovery requires at least 75% metric coverage. Missing inputs are excluded and remaining weights are renormalised. It is not a prediction or investment rating.</p>
         <form method="get" action="/radar" className="row" style={{marginBottom:14}}>
           <select name="view" defaultValue={view} aria-label="Discovery source">
@@ -64,7 +65,7 @@ export default async function PulseRadar({searchParams}:{searchParams:Promise<{q
           <a className="btn ghost" href="/radar">Reset</a>
         </form>
         {errors.length > 0 && <p className="banner">A data feed failed: {errors.join("; ")}. Results include successful feeds only.</p>}
-        {errors.length > 0 && filtered.length === 0 ? <ErrorState source="GeckoTerminal" error={new Error(errors.join("; "))}/> : filtered.length === 0 ? <Empty>No observed pools match these scanner filters. New-pool discovery excludes candidates with less than 75% metric coverage.</Empty> : (
+        {errors.length > 0 && filtered.length === 0 ? <ErrorState source="GeckoTerminal" error={new Error(errors.join("; "))}/> : filtered.length === 0 ? <Empty>No observed tokens match these scanner filters. New-pool discovery excludes candidates with less than 75% metric coverage.</Empty> : (
           <div className="tbl-wrap">
             <table>
               <thead><tr><th>Rank</th><th>Pool</th>{(view === "new" || view === "discovery") && <th>Discovery</th>}<th>DEX</th><th className="r">Pulse</th><th className="r">Coverage</th><th className="r">Liquidity</th><th className="r">Volume 24h</th><th className="r">24h</th><th>Investigate</th></tr></thead>

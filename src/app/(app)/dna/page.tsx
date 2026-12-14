@@ -1,6 +1,7 @@
 import { createGeckoTerminal } from "../../../lib/providers/geckoterminal.ts";
 import { fingerprintPool } from "../../../engines/market/token-dna.ts";
 import { usdCompact } from "../../../lib/format.ts";
+import { dedupeTokenPools, tokenDiscoveryStats } from "../../../radar/token-discovery.ts";
 import { Shell,Provenance,ErrorState,Empty } from "../../../components/ui.tsx";
 export const dynamic="force-dynamic";
 const terminal=createGeckoTerminal();
@@ -11,10 +12,14 @@ export default async function TokenDNA({searchParams}:{searchParams:Promise<{min
   let r:Awaited<ReturnType<typeof terminal.trendingPools>>|null=null,error="";
   try { r=mint?await terminal.tokenPools(mint):await terminal.trendingPools(); }
   catch(e) { error=e instanceof Error?e.message:"Provider unavailable"; }
-  const rows=(r?.data??[]).map(pool=>({...pool,fingerprint:fingerprintPool(pool)}));
+  const observed=r?.data??[];
+  const tokenPools=dedupeTokenPools(observed);
+  const counts=tokenDiscoveryStats(observed,tokenPools);
+  const rows=tokenPools.map(pool=>({...pool,fingerprint:fingerprintPool(pool)}));
   return <Shell title="Token DNA" sub="Build an evidence-backed behavioural fingerprint from observed liquidity, volume and price movement.">
     <section className="card">
-      <h2>{mint?"Token pool fingerprints":"Trending pool fingerprints"}</h2>
+      <h2>{mint?"Token pool fingerprints":"Trending token fingerprints"} · {rows.length} tokens</h2>
+      {!mint&&<p className="muted">Showing {counts.tokensDiscovered} unique tokens from {counts.poolsObserved} observed pools. {counts.poolsWithoutMint} pools had no resolvable base-token mint and are tracked separately.</p>}
       <form method="get" className="row" style={{marginBottom:12}}>
         <input name="mint" type="text" defaultValue={mint} placeholder="Paste Solana token mint address" aria-label="Solana token mint" spellCheck={false}/>
         <button className="btn" type="submit">Analyse token</button>

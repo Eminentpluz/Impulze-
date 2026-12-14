@@ -2,6 +2,7 @@ import { createGeckoTerminal } from "../../../lib/providers/geckoterminal.ts";
 import type { MarketInput } from "../../../bubble/types.ts";
 import { isSolanaAddress } from "../../../lib/validate.ts";
 import { Shell, Provenance } from "../../../components/ui.tsx";
+import { dedupeTokenPools } from "../../../radar/token-discovery.ts";
 import BubbleUniverse from "./BubbleUniverse.tsx";
 
 export const dynamic = "force-dynamic";
@@ -40,7 +41,7 @@ export default async function BubblePage({ searchParams }: { searchParams: Promi
         const result = await terminal.tokenPools(ca);
         fetchedAt = result.meta.fetchedAt;
         stale = result.meta.stale;
-        markets = result.data.map((pool) => toMarket(pool, result.meta.fetchedAt));
+        markets = dedupeTokenPools(result.data).map((pool) => toMarket(pool, result.meta.fetchedAt));
         if (markets.length === 0) error = "No GeckoTerminal pools were found for this mint. The address may be valid but have no indexed pool data yet.";
       }
     } else {

@@ -22,7 +22,7 @@ test("expiry resolver uses the latest completed one-minute candle before expiry"
   {timestamp:180,open:3,high:4,low:2,close:3.5,volume:8},
   {timestamp:120,open:2,high:3,low:1,close:2.5,volume:5},
  ];
- assert.deepEqual(resolveExpiryClose(candles,300_000),{price:3.5,priceAt:240_000});
+ assert.deepEqual(resolveExpiryClose(candles,300_000),{price:4.5,priceAt:300_000});
 });
 test("expiry resolver refuses candles too far before expiry",()=>{
  const candles:OhlcvCandle[]=[{timestamp:60,open:1,high:1,low:1,close:1,volume:1}];

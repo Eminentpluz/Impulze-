@@ -17,5 +17,5 @@ export const NAV: NavGroup[] = [
     { label: "Developer API", href: "/api" }, { label: "Media & Reports", href: "/reports" },
     { label: "Community Intelligence", href: null }, { label: "Integrations", href: "/integrations" },
   ] },
-  { title: "Personal", items: [{ label: "Watchlists", href: "/watchlists" }, { label: "Notifications", href: "/notifications" }, { label: "Settings", href: null }] },
+  { title: "Personal", items: [{ label: "Watchlists", href: "/watchlists" }, { label: "Notifications", href: "/notifications" }, { label: "Settings", href: "/settings" }] },
 ];

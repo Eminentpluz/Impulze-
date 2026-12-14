@@ -6,12 +6,12 @@ export const dynamic = "force-dynamic";
 const terminal = createGeckoTerminal();
 const changeClass = (v: number | null) => v === null || v === 0 ? "muted" : v > 0 ? "pos" : "neg";
 type SortKey = "pulse" | "liquidity" | "volume" | "change";
-type View = "trending" | "new" | "discovery";
+type View = "trending" | "new" | "discovery" | "anomalies";
 
 export default async function PulseRadar({searchParams}:{searchParams:Promise<{q?:string;sort?:string;minLiquidity?:string;minVolume?:string;momentum?:string;view?:string}>}) {
   const params = await searchParams;
   const q = (params.q ?? "").trim().slice(0, 100);
-  const view: View = params.view === "new" || params.view === "discovery" ? params.view : "trending";
+  const view: View = params.view === "new" || params.view === "discovery" || params.view === "anomalies" ? params.view : "trending";
   const sort: SortKey = params.sort === "liquidity" || params.sort === "volume" || params.sort === "change" ? params.sort : "pulse";
   const parseMin = (value?:string) => { if (!value) return null; const n = Number(value); return Number.isFinite(n) && n >= 0 ? Math.min(n, 1_000_000_000_000) : null; };
   const minLiquidity = parseMin(params.minLiquidity), minVolume = parseMin(params.minVolume);
@@ -20,7 +20,7 @@ export default async function PulseRadar({searchParams}:{searchParams:Promise<{q
   let trending: Awaited<ReturnType<typeof terminal.trendingPools>> | null = null;
   let fresh: Awaited<ReturnType<typeof terminal.newPools>> | null = null;
   const errors: string[] = [];
-  if (view === "trending") {
+  if (view === "trending" || view === "anomalies") {
     try { trending = await terminal.trendingPools(); } catch (e) { errors.push(e instanceof Error ? e.message : "Trending feed unavailable"); }
   } else {
     const [trendingResponse, newResponse] = await Promise.allSettled([
@@ -33,10 +33,10 @@ export default async function PulseRadar({searchParams}:{searchParams:Promise<{q
     else errors.push(newResponse.reason instanceof Error ? newResponse.reason.message : "New-pool feed unavailable");
   }
 
-  const observed: (ScoredPool | AlphaCandidate)[] = view === "trending"
+  const observed: (ScoredPool | AlphaCandidate)[] = view === "trending" || view === "anomalies"
     ? scorePools(trending?.data ?? [])
     : discoverAlphaCandidates(fresh?.data ?? [], view === "discovery" ? (trending?.data ?? []) : [], 75);
-  const filtered = observed.filter(pool => {
+  const filtered = observed.filter(pool => {\n    if (view === "anomalies") { const turnover = pool.liquidityUsd && pool.volume24hUsd ? pool.volume24hUsd / pool.liquidityUsd : null; if (!(Math.abs(pool.change24hPct ?? 0) >= 30 || (turnover ?? 0) >= 10)) return false; }
     const matchesQuery = !q || pool.name.toLowerCase().includes(q.toLowerCase()) || (pool.dex ?? "").toLowerCase().includes(q.toLowerCase()) || (pool.baseTokenAddress ?? "").toLowerCase().includes(q.toLowerCase());
     const matchesLiquidity = minLiquidity === null || (pool.liquidityUsd !== null && pool.liquidityUsd >= minLiquidity);
     const matchesVolume = minVolume === null || (pool.volume24hUsd !== null && pool.volume24hUsd >= minVolume);
@@ -44,15 +44,15 @@ export default async function PulseRadar({searchParams}:{searchParams:Promise<{q
     return matchesQuery && matchesLiquidity && matchesVolume && matchesMomentum;
   }).sort((a,b) => sort === "liquidity" ? (b.liquidityUsd ?? -1) - (a.liquidityUsd ?? -1) : sort === "volume" ? (b.volume24hUsd ?? -1) - (a.volume24hUsd ?? -1) : sort === "change" ? (b.change24hPct ?? -Infinity) - (a.change24hPct ?? -Infinity) : ((b.pulse.score ?? -1) - (a.pulse.score ?? -1)));
 
-  const heading = view === "trending" ? "Trending market scanner" : view === "new" ? "New pool discoveries" : "Qualified discoveries";
+  const heading = view === "anomalies" ? "Market anomaly leads" : view === "trending" ? "Trending market scanner" : view === "new" ? "New pool discoveries" : "Qualified discoveries";
   return (
     <Shell title="Pulse Radar" sub="One market discovery workspace for trending pools, new launches and transparent Pulse signals.">
       <section className="card">
         <h2>{heading} · {filtered.length} / {observed.length} pools</h2>
-        <p className="muted">Pulse is a transparent 0–100 heuristic from reported liquidity (30%), volume-to-liquidity turnover (20%) and positive 24h momentum (30%). New-pool discovery requires at least 75% metric coverage. Missing inputs are excluded and remaining weights are renormalised. It is not a prediction or investment rating.</p>
+        <p className="muted">Anomaly leads use the prior thresholds of absolute 24h movement ≥30% or volume-to-liquidity turnover ≥10×. Pulse is a transparent 0–100 heuristic from reported liquidity (30%), volume-to-liquidity turnover (20%) and positive 24h momentum (30%). New-pool discovery requires at least 75% metric coverage. Missing inputs are excluded and remaining weights are renormalised. It is not a prediction or investment rating.</p>
         <form method="get" action="/radar" className="row" style={{marginBottom:14}}>
           <select name="view" defaultValue={view} aria-label="Discovery source">
-            <option value="trending">Trending pools</option><option value="new">New pools</option><option value="discovery">New + trending discoveries</option>
+            <option value="trending">Trending pools</option><option value="new">New pools</option><option value="discovery">New + trending discoveries</option><option value="anomalies">Market anomaly leads</option>
           </select>
           <input name="q" type="search" defaultValue={q} placeholder="Search pool, DEX or mint" aria-label="Search observed pools"/>
           <input name="minLiquidity" type="number" min="0" defaultValue={minLiquidity ?? ""} placeholder="Min liquidity USD" aria-label="Minimum liquidity USD"/>

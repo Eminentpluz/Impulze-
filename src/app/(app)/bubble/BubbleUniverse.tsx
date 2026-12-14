@@ -41,7 +41,7 @@ export default function BubbleUniverse({markets,fetchedAt,stale,error,initialQue
  const byId=useMemo(()=>new Map(built.bubbles.map(b=>[b.id,b])),[built.bubbles]);
  const chosen=selected?byId.get(selected)??null:null;
  const walletSizes=useMemo(()=>walletBubbleSizes(holderData?.holders.map(h=>h.uiAmount)??[]),[holderData]);
- const unavailable=metric==="holdings"?"Holder concentration needs the token's largest-account response and total supply. That data is not yet connected to this map.":metric==="transfers"?"Transfer history needs an indexed Solana transaction provider. Basic RPC is not a complete historical transfer index.":metric==="connections"?"Wallet connections require indexed transactions. No connections are inferred from shared holdings or similar balances.":null;
+ const unavailable=metric==="holdings"||metric==="transfers"||metric==="connections"?"This metric is currently unavailable.":null;
  const update=(p:Partial<Filters>)=>setFilters(old=>({...old,...p}));
  return <div className="bu-root">
   <section className="bu-toolbar"><div className="bu-metrics" role="group" aria-label="Bubble metric">{METRICS.map(m=><button key={m} className={metric===m?"bu-metric active":"bu-metric"} onClick={()=>{setMetric(m);setSelected(null)}}>{labels[m]}</button>)}</div>
@@ -53,7 +53,7 @@ export default function BubbleUniverse({markets,fetchedAt,stale,error,initialQue
     <button className="bu-reset" type="button" onClick={()=>{setFilters({...NO_FILTERS});window.location.href="/bubble"}}>Reset filters</button></form></section>
   <div className="bu-stats"><div><span>Matched pools</span><strong>{error&&markets.length===0?"—":filtered.rows.length}</strong></div><div><span>Observed pools</span><strong>{error&&markets.length===0?"—":markets.length}</strong></div><div><span>Matched liquidity</span><strong>{error&&markets.length===0?"—":money(filtered.rows.reduce((s,m)=>s+(m.liquidityUsd??0),0))}</strong></div><div><span>Matched 24h volume</span><strong>{error&&markets.length===0?"—":money(filtered.rows.reduce((s,m)=>s+(m.volume24hUsd??0),0))}</strong></div></div>
   {searchedMint&&<div className="banner">Showing GeckoTerminal pools indexed for mint <code style={{overflowWrap:"anywhere"}}>{searchedMint}</code>.</div>}{error&&<div className="banner err" role="alert">{error}</div>}
-  {unavailable?<div className="bu-unavailable"><strong>{labels[metric]} · unavailable</strong><p>{unavailable}</p><small>No placeholder bubbles or estimated wallet data are displayed.</small></div>:
+  {unavailable?<div className="bu-unavailable"><strong>{labels[metric]} · unavailable</strong><p>{unavailable}</p></div>:
    <section className="bu-map-card"><div className="bu-map-head"><div><h2>Bubble Universe</h2><p>Glossy 3D pool spheres use stable colour identities; sphere size represents {labels[metric].toLowerCase()}.</p></div><div className="row">{!error&&<span className="pill ok">Live provider data</span>}<button className="bu-reset" onClick={()=>router.refresh()}>Refresh data ↻</button></div></div>
     {built.bubbles.length===0?<div className="bu-empty">No pools match these filters or no usable {labels[metric].toLowerCase()} values were returned.</div>:
      <div className="bu-svg-wrap"><svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`3D Solana pool spheres sized by ${labels[metric]}`}>
@@ -109,6 +109,6 @@ export default function BubbleUniverse({markets,fetchedAt,stale,error,initialQue
     </>}
    </section>}
   </section>}
-  <p className="bu-footnote">Source: GeckoTerminal Solana {searchedMint?"token pool lookup":"trending pools"} · {fetchedAt?new Date(fetchedAt).toLocaleString():"No successful fetch"}{stale?" · STALE CACHED DATA":""}. {filtered.droppedUnknown?filtered.droppedUnknown+" rows excluded because a selected filter's data was unavailable.":"Missing provider values are never converted to zero."}</p>
+  <p className="bu-footnote">Source: GeckoTerminal Solana {searchedMint?"token pool lookup":"trending pools"} · {fetchedAt?new Date(fetchedAt).toLocaleString():"No successful fetch"}{stale?" · STALE CACHED DATA":""}</p>
  </div>
 }

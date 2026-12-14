@@ -50,7 +50,6 @@ export default async function PulseRadar({searchParams}:{searchParams:Promise<{q
     <Shell title="Pulse Radar" sub="One market discovery workspace for trending pools, new launches and transparent Pulse signals.">
       <section className="card">
         <h2>{heading} · {filtered.length} / {observed.length} pools</h2>
-        <p className="muted">Anomaly leads use the prior thresholds of absolute 24h movement ≥30% or volume-to-liquidity turnover ≥10×. Pulse is a transparent 0–100 heuristic from reported liquidity (30%), volume-to-liquidity turnover (20%) and positive 24h momentum (30%). New-pool discovery requires at least 75% metric coverage. Missing inputs are excluded and remaining weights are renormalised. It is not a prediction or investment rating.</p>
         <form method="get" action="/radar" className="row" style={{marginBottom:14}}>
           <select name="view" defaultValue={view} aria-label="Discovery source">
             <option value="trending">Trending pools</option><option value="new">New pools</option><option value="discovery">New + trending discoveries</option><option value="anomalies">Market anomaly leads</option>

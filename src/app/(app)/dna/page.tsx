@@ -20,7 +20,6 @@ export default async function TokenDNA({searchParams}:{searchParams:Promise<{min
         <button className="btn" type="submit">Analyse token</button>
         {mint&&<a className="btn ghost" href="/dna">Trending pools</a>}
       </form>
-      <p className="muted">Each fingerprint describes a provider-reported pool snapshot. Confidence is metric availability, not confidence in future performance, token safety or wallet behaviour. A token can have multiple pools.</p>
       {error?<ErrorState source="GeckoTerminal" error={new Error(error)}/>:rows.length===0?<Empty>{mint?"No Solana pools were returned for this mint.":"No trending pools returned."}</Empty>:<div className="tbl-wrap"><table>
         <thead><tr><th>Pair</th><th>Activity</th><th>Momentum</th><th>Liquidity depth</th><th className="r">Turnover</th><th className="r">Coverage</th><th>Evidence</th></tr></thead>
         <tbody>{rows.map(p=><tr key={p.address}>

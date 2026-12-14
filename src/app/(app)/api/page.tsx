@@ -18,7 +18,7 @@ export default function DeveloperAPI(){
     </tbody></table></div></section>
     <section className="card"><h2>Response contract</h2>
       <p>Market and pool endpoints return <code>ok</code>, <code>source</code>, <code>fetchedAt</code>, <code>cached</code>, <code>stale</code> and <code>data</code>. Provider failures return an explicit error instead of fabricated data. Investigation exports include source timestamps, market pool observations, on-chain authority/holder evidence where available, limitations and external evidence links. Wallet transfer requests return a cursor when more records are available.</p>
-      <p className="muted">This is an unauthenticated preview, not a production API product. API keys for Impulze customers, per-user quotas, usage analytics, webhooks, signed requests and uptime guarantees are not implemented. With HELIUS_API_KEY, wallet history uses Helius indexed transfers and pagination. Without it, the endpoint falls back to up to 10 recent standard-RPC transactions and token-balance deltas. The fallback is not a complete transfer history.</p>
+      
       <p><a href="/api/v1/markets">Try markets ↗</a> · <a href="/api/v1/pools">Try Solana pools ↗</a> · <a href="/api/v1/health">Try health ↗</a></p>
     </section>
   </Shell>;

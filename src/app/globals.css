@@ -490,3 +490,9 @@ input:focus, button:focus-visible, a:focus-visible { outline: 2px solid var(--vi
     line-height: 1.2;
   }
 }
+
+
+/* Make desktop category headings behave as category entry points. */
+.side .group-title-link { display: block; color: inherit; text-decoration: none; }
+.side .group-title-link h4 { font-size: 12px; font-weight: 700; letter-spacing: .06em; }
+.side .group-title-link:hover h4 { color: var(--text); }

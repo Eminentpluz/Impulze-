@@ -20,8 +20,8 @@ export const CATEGORIES = [
 // Honest status overrides. Anything not listed is NOT STARTED.
 // IMPLEMENTED = code exists. It is NOT VERIFIED until exercised against live providers.
 export const STATUS = {
-  1:  { s: "IN PROGRESS", files: "src/app/(app)/overview/page.tsx", note: "Global market catalogue is available; no dedicated scanner or alert engine yet." },
-  2:  { s: "IN PROGRESS", files: "src/app/(app)/radar/page.tsx, src/app/(app)/overview/page.tsx", note: "Trending pool discovery from GeckoTerminal; no historical new-pool detector." },
+  1:  { s: "IMPLEMENTED", files: "src/app/(app)/radar/page.tsx, src/radar/pool-intelligence.ts", note: "Live Solana pool scanner supports text search, liquidity/volume thresholds, momentum filtering and sortable Pulse/liquidity/volume/change rankings." },
+  2:  { s: "IMPLEMENTED", files: "src/app/(app)/radar/page.tsx, src/lib/providers/geckoterminal.ts", note: "Trending Solana pool discovery is sourced from GeckoTerminal and can be searched and filtered; coverage is provider-dependent." },
   17: { s: "IN PROGRESS", files: "src/app/(app)/xray/page.tsx, src/engines/risk/xray.ts", note: "Mint-account authority scan only; broader contract and sellability checks are absent." },
   18: { s: "IMPLEMENTED", files: "src/engines/risk/xray.ts, src/lib/providers/solana-rpc.ts, test/solana.test.ts", note: "Mint authority is parsed from Solana mainnet RPC and covered by fixtures; live uptime is separately tracked." },
   19: { s: "IMPLEMENTED", files: "src/engines/risk/xray.ts, src/lib/providers/solana-rpc.ts, test/solana.test.ts", note: "Freeze authority is parsed from Solana mainnet RPC and covered by fixtures; live uptime is separately tracked." },

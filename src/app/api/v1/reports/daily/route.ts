@@ -1,13 +1,12 @@
 import { NextRequest,NextResponse } from "next/server";
 import { createGeckoTerminal } from "../../../../../lib/providers/geckoterminal.ts";
-import { calculatePulse } from "../../../../../radar/pulse-score.ts";
+import { scorePools } from "../../../../../radar/pool-intelligence.ts";
 export const dynamic="force-dynamic";
 const terminal=createGeckoTerminal();
 export async function GET(request:NextRequest){
   try{
     const result=await terminal.trendingPools();
-    const rows=result.data.map(pool=>({name:pool.name,poolAddress:pool.address,baseTokenMint:pool.baseTokenAddress,dex:pool.dex,liquidityUsd:pool.liquidityUsd,volume24hUsd:pool.volume24hUsd,change24hPct:pool.change24hPct,pulse:calculatePulse({liquidityUsd:pool.liquidityUsd,volume24hUsd:pool.volume24hUsd,change24hPct:pool.change24hPct})}))
-      .sort((a,b)=>(b.pulse.score??-1)-(a.pulse.score??-1)).slice(0,20);
+    const rows=scorePools(result.data).slice(0,20).map(pool=>({name:pool.name,poolAddress:pool.address,baseTokenMint:pool.baseTokenAddress,dex:pool.dex,liquidityUsd:pool.liquidityUsd,volume24hUsd:pool.volume24hUsd,change24hPct:pool.change24hPct,pulse:pool.pulse}));
     const generatedAt=new Date().toISOString(),format=request.nextUrl.searchParams.get("format");
     if(format==="csv"){
       const header=["name","poolAddress","baseTokenMint","dex","liquidityUsd","volume24hUsd","change24hPct","pulseScore","coverage"];

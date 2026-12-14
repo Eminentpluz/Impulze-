@@ -16,9 +16,9 @@ export default function Integrations(){
     {name:"Telegram",status:c.telegramBotToken?"Token present; adapter pending":"Not connected",detail:"Bot delivery and scheduled reports are not wired yet.",kind:"off"},
     {name:"Discord",status:c.discordBotToken?"Token present; adapter pending":"Not connected",detail:"Bot delivery and scheduled reports are not wired yet.",kind:"off"},
   ];
-  return <Shell title="Integrations" sub="Configuration readiness, not a live uptime check. Secret values are never displayed.">
+  return <Shell title="Integrations" sub="Connected provider configuration and service readiness.">
     <section className="card"><h2>Provider and service connections</h2><div className="tbl-wrap"><table><thead><tr><th>Service</th><th>Status</th><th>What this means</th></tr></thead><tbody>
       {items.map(item=><tr key={item.name}><td><strong>{item.name}</strong></td><td><span className={`pill ${item.kind==="ok"?"ok":item.kind==="warn"?"mid":""}`}>{item.status}</span></td><td style={{whiteSpace:"normal"}}>{item.detail}</td></tr>)}
-    </tbody></table></div><p className="muted">Check <a href="/status">Data Health</a> for observed request health. A configured key does not prove the provider is reachable or that its plan includes the required API.</p></section>
+    </tbody></table></div></section>
   </Shell>;
 }

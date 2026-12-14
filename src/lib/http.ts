@@ -110,7 +110,26 @@ export function createHttpClient(opts: HttpClientOptions) {
           }
           throw lastErr;
         }
-        if (!res.ok) throw new ProviderError(opts.source, `HTTP ${res.status}`, res.status, false);
+        if (!res.ok) {
+          let detail = `HTTP ${res.status}`;
+          const raw = await res.text().catch(() => "");
+          if (raw) {
+            try {
+              const payload: unknown = JSON.parse(raw);
+              if (payload && typeof payload === "object") {
+                const root = payload as Record<string, unknown>;
+                const error = root.error && typeof root.error === "object" ? root.error as Record<string, unknown> : root;
+                const message = typeof error.message === "string" ? error.message : typeof error.type === "string" ? error.type : null;
+                if (message) detail += `: ${message.slice(0, 500)}`;
+                const requestId = typeof root.request_id === "string" ? root.request_id : null;
+                if (requestId) detail += ` (request ${requestId})`;
+              }
+            } catch {
+              // Keep non-JSON provider responses out of user-facing errors.
+            }
+          }
+          throw new ProviderError(opts.source, detail, res.status, false);
+        }
         return await res.json();
       } catch (e) {
         if (e instanceof ProviderError) {

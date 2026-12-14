@@ -8,6 +8,7 @@ import { applyFilters, NO_FILTERS, type Filters } from "../../../bubble/filters.
 import { buildBubbles, labelMode } from "../../../bubble/metrics.ts";
 import { packCircles } from "../../../bubble/pack.ts";
 import { usdPrice } from "../../../lib/format.ts";
+import { walletBubbleSizes } from "../../../bubble/wallet-bubble-sizing.ts";
 type Props={markets:MarketInput[];fetchedAt:number|null;stale:boolean;error:string|null;initialQuery?:string;searchedMint?:string|null};
 const W=920,H=510;
 const changeClass=(v:number|null)=>v===null||v===0?"muted":v>0?"pos":"neg";
@@ -17,7 +18,7 @@ const PALETTE=["#9B7BFF","#35C9F4","#39D6A0","#FFB84D","#FF718D","#5F9BFF","#D77
 function paletteIndex(id:string){let hash=2166136261;for(let i=0;i<id.length;i++){hash^=id.charCodeAt(i);hash=Math.imul(hash,16777619);}return (hash>>>0)%PALETTE.length;}
 export default function BubbleUniverse({markets,fetchedAt,stale,error,initialQuery="",searchedMint=null}:Props){
  const router=useRouter();
- const [metric,setMetric]=useState<Metric>("volume"),[filters,setFilters]=useState<Filters>({...NO_FILTERS,query:initialQuery}),[selected,setSelected]=useState<string|null>(null);
+ const [metric,setMetric]=useState<Metric>("liquidity"),[filters,setFilters]=useState<Filters>({...NO_FILTERS,query:initialQuery}),[selected,setSelected]=useState<string|null>(null);
  const [holderData,setHolderData]=useState<{holders:{tokenAccount:string;owner:string;amountRaw:string;uiAmount:number|null}[];supplyRaw:string|null;decimals:number|null;note:string;source?:string}|null>(null);
  const [holderLoading,setHolderLoading]=useState(false),[holderError,setHolderError]=useState<string|null>(null);
  const [clusterOpen,setClusterOpen]=useState(false);
@@ -34,10 +35,11 @@ export default function BubbleUniverse({markets,fetchedAt,stale,error,initialQue
  };
  const dexes=useMemo(()=>Array.from(new Set(markets.map(m=>m.dex).filter((x):x is string=>!!x))).sort(),[markets]);
  const filtered=useMemo(()=>applyFilters(markets,filters),[markets,filters]);
- const built=useMemo(()=>metric==="volume"||metric==="liquidity"?buildBubbles(filtered.rows,metric,{minR:13,maxR:49}):{bubbles:[],excluded:[]},[filtered.rows,metric]);
+ const built=useMemo(()=>metric==="volume"||metric==="liquidity"?buildBubbles(filtered.rows,metric,{minR:6,maxR:36}):{bubbles:[],excluded:[]},[filtered.rows,metric]);
  const placed=useMemo(()=>packCircles(built.bubbles.map(b=>({id:b.id,r:b.radius})),W,H,4),[built.bubbles]);
  const byId=useMemo(()=>new Map(built.bubbles.map(b=>[b.id,b])),[built.bubbles]);
  const chosen=selected?byId.get(selected)??null:null;
+ const walletSizes=useMemo(()=>walletBubbleSizes(holderData?.holders.map(h=>h.uiAmount)??[]),[holderData]);
  const unavailable=metric==="holdings"?"Holder concentration needs the token's largest-account response and total supply. That data is not yet connected to this map.":metric==="transfers"?"Transfer history needs an indexed Solana transaction provider. Basic RPC is not a complete historical transfer index.":metric==="connections"?"Wallet connections require indexed transactions. No connections are inferred from shared holdings or similar balances.":null;
  const update=(p:Partial<Filters>)=>setFilters(old=>({...old,...p}));
  return <div className="bu-root">
@@ -96,7 +98,7 @@ export default function BubbleUniverse({markets,fetchedAt,stale,error,initialQue
    {clusterOpen&&<section className="bu-wallet-cluster">
     <div className="bu-detail-head"><div><span className="bu-kicker">ON-CHAIN HOLDER CLUSTER</span><h2>Top holder wallets</h2><p>Each sphere represents an owner resolved from a top token account.</p></div><button className="bu-reset" onClick={()=>setClusterOpen(false)}>Close cluster</button></div>
     {holderLoading?<p className="muted">Loading holder accounts from Solana mainnet…</p>:holderError?<div className="banner err">{holderError}</div>:holderData&&<>
-     <div className="bu-wallet-bubbles">{holderData.holders.map((h,i)=><a key={h.tokenAccount} className="bu-wallet-bubble" style={{"--wallet-color":PALETTE[i%PALETTE.length],"--wallet-size":`${Math.max(58,Math.min(112,58+(Math.log10(Math.max(1,h.uiAmount??1))*9)))}px`} as CSSProperties} title={h.owner} href={`https://solscan.io/account/${h.owner}`} target="_blank" rel="noreferrer">
+     <div className="bu-wallet-bubbles">{holderData.holders.map((h,i)=><a key={h.tokenAccount} className="bu-wallet-bubble" style={{"--wallet-color":PALETTE[i%PALETTE.length],"--wallet-size":`${(walletSizes[i]??42)}px`} as CSSProperties} title={h.owner} href={`https://solscan.io/account/${h.owner}`} target="_blank" rel="noreferrer">
       <span>{h.uiAmount===null?"—":h.uiAmount.toLocaleString(undefined,{maximumFractionDigits:3})}</span><small className="bu-wallet-usd">{h.uiAmount===null||chosen.input.priceUsd===null?"USD —":money(h.uiAmount*chosen.input.priceUsd)}</small><small>Wallet {i+1}</small>
      </a>)}</div>
      <div className="bu-wallet-table"><div className="bu-wallet-row bu-wallet-header"><span>#</span><span>Owner wallet</span><span>Token amount</span><span>Value (USD)</span></div>

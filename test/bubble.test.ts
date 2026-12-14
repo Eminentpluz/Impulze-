@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildBubbles, intensity, intensityColor, labelMode, lerpColor, momentumColor, radiusFor } from "../src/bubble/metrics.ts";
+import { walletBubbleSizes } from "../src/bubble/wallet-bubble-sizing.ts";
 import { applyFilters, matchesQuery, NO_FILTERS } from "../src/bubble/filters.ts";
 import { computeConcentration } from "../src/bubble/concentration.ts";
 import { buildConnections, parseTransfers, summarizeTransfers } from "../src/bubble/transfers.ts";
@@ -22,6 +23,15 @@ const row = (o: Partial<MarketInput> & { symbol: string }): MarketInput => ({
 });
 const RANGE = { minR: 12, maxR: 80 };
 
+test("holder cluster bubbles scale by token balance without flattening sub-one balances", () => {
+  const sizes = walletBubbleSizes([0.05, 0.2, 1, 100]);
+  assert.equal(sizes.length, 4);
+  assert.ok(sizes[0]! < sizes[1]! && sizes[1]! < sizes[2]! && sizes[2]! < sizes[3]!);
+  assert.ok(sizes[0]! >= 42 && sizes[3]! <= 84);
+  assert.ok(walletBubbleSizes([null, 0, -1]).every((size) => size === 42));
+  assert.deepEqual(walletBubbleSizes([5, 5, 5]), [Math.sqrt((42 ** 2 + 84 ** 2) / 2), Math.sqrt((42 ** 2 + 84 ** 2) / 2), Math.sqrt((42 ** 2 + 84 ** 2) / 2)]);
+});
+
 // ---- sizing and colour
 test("intensity is log-normalised, bounded, monotonic; degenerate domains are safe", () => {
   assert.equal(intensity(10, 10, 1e6), 0);
@@ -38,8 +48,10 @@ test("radius stays inside [minR,maxR] and grows with intensity (area-proportiona
   assert.equal(radiusFor(2, RANGE), 80);
   assert.equal(radiusFor(-1, RANGE), 12);
   assert.ok(radiusFor(0.5, RANGE) > radiusFor(0.25, RANGE));
-  // area ratio between t=1 and t=0.25 of the *extra* radius is 2:1 (sqrt law)
-  assert.ok(Math.abs((radiusFor(1, RANGE) - 12) / (radiusFor(0.25, RANGE) - 12) - 2) < 1e-9);
+  // Extra visible area (r² - minR²) tracks intensity directly.
+  const fullArea = radiusFor(1, RANGE) ** 2 - RANGE.minR ** 2;
+  const quarterArea = radiusFor(0.25, RANGE) ** 2 - RANGE.minR ** 2;
+  assert.ok(Math.abs(fullArea / quarterArea - 4) < 1e-9);
 });
 
 test("colour ramps hit their endpoints; momentum colours are green/red/neutral", () => {

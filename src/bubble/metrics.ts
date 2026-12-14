@@ -10,9 +10,10 @@ export function intensity(v: number, min: number, max: number): number {
   return clamp01((Math.log1p(v) - Math.log1p(min)) / (Math.log1p(max) - Math.log1p(min)));
 }
 
-/** Area grows with intensity (r ~ sqrt(t)), bounded to [minR, maxR]. */
+/** Interpolate bubble AREA, not radius, so the visible circle area tracks the selected metric. */
 export function radiusFor(t: number, { minR, maxR }: RadiusRange): number {
-  return minR + (maxR - minR) * Math.sqrt(clamp01(t));
+  const k = clamp01(t);
+  return Math.sqrt(minR * minR + (maxR * maxR - minR * minR) * k);
 }
 
 const hex = (c: string): [number, number, number] => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
@@ -29,7 +30,7 @@ export const intensityColor = (t: number) => lerpColor(INTENSITY_LOW, INTENSITY_
 
 /** Diverging momentum colour: negative #F05C70, neutral, positive #24C78B; saturates at +/-saturatePct. */
 export function momentumColor(changePct: number | null, saturatePct = 20): string {
-  if (changePct === null || !Number.isFinite(changePct)) return "#3a3a48"; // unknown, visibly neutral
+  if (changePct === null || !Number.isFinite(changePct)) return "#3a3a48";
   const t = clamp01(Math.abs(changePct) / saturatePct);
   return lerpColor("#3a3a48", changePct >= 0 ? "#24c78b" : "#f05c70", t);
 }
@@ -37,15 +38,12 @@ export function momentumColor(changePct: number | null, saturatePct = 20): strin
 export function metricValue(metric: Metric, m: MarketInput): number | null {
   if (metric === "volume") return m.volume24hUsd;
   if (metric === "liquidity") return m.liquidityUsd;
-  return null; // holdings / transfers / connections come from their own datasets, never from market rows
+  return null;
 }
 
 export const bubbleId = (m: MarketInput) => m.poolAddress ?? m.mint ?? `${m.source}:${m.symbol}`;
 
-/**
- * Turns market rows into sized, coloured bubbles for a market metric.
- * Rows without a real value are EXCLUDED and reported, never drawn with an invented size.
- */
+/** Missing/non-positive provider values are excluded, never assigned a fabricated size. */
 export function buildBubbles(rows: MarketInput[], metric: "volume" | "liquidity", range: RadiusRange): { bubbles: Bubble[]; excluded: Exclusion[] } {
   const excluded: Exclusion[] = [];
   const usable: { m: MarketInput; v: number }[] = [];
@@ -65,7 +63,6 @@ export function buildBubbles(rows: MarketInput[], metric: "volume" | "liquidity"
   return { bubbles, excluded };
 }
 
-/** Which label fits inside a bubble of radius r (px). */
 export function labelMode(r: number): "symbol+value" | "symbol" | "none" {
   if (r >= 34) return "symbol+value";
   if (r >= 16) return "symbol";

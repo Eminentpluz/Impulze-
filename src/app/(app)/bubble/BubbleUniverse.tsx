@@ -17,7 +17,7 @@ const PALETTE=["#9B7BFF","#35C9F4","#39D6A0","#FFB84D","#FF718D","#5F9BFF","#D77
 function paletteIndex(id:string){let hash=2166136261;for(let i=0;i<id.length;i++){hash^=id.charCodeAt(i);hash=Math.imul(hash,16777619);}return (hash>>>0)%PALETTE.length;}
 export default function BubbleUniverse({markets,fetchedAt,stale,error,initialQuery="",searchedMint=null}:Props){
  const router=useRouter();
- const [metric,setMetric]=useState<Metric>("volume"),[filters,setFilters]=useState<Filters>({...NO_FILTERS,query:initialQuery}),[selected,setSelected]=useState<string|null>(null);
+ const [metric,setMetric]=useState<Metric>("liquidity"),[filters,setFilters]=useState<Filters>({...NO_FILTERS,query:initialQuery}),[selected,setSelected]=useState<string|null>(null);
  const [holderData,setHolderData]=useState<{holders:{tokenAccount:string;owner:string;amountRaw:string;uiAmount:number|null}[];supplyRaw:string|null;decimals:number|null;note:string;source?:string}|null>(null);
  const [holderLoading,setHolderLoading]=useState(false),[holderError,setHolderError]=useState<string|null>(null);
  const [clusterOpen,setClusterOpen]=useState(false);
@@ -34,7 +34,7 @@ export default function BubbleUniverse({markets,fetchedAt,stale,error,initialQue
  };
  const dexes=useMemo(()=>Array.from(new Set(markets.map(m=>m.dex).filter((x):x is string=>!!x))).sort(),[markets]);
  const filtered=useMemo(()=>applyFilters(markets,filters),[markets,filters]);
- const built=useMemo(()=>metric==="volume"||metric==="liquidity"?buildBubbles(filtered.rows,metric,{minR:13,maxR:49}):{bubbles:[],excluded:[]},[filtered.rows,metric]);
+ const built=useMemo(()=>metric==="volume"||metric==="liquidity"?buildBubbles(filtered.rows,metric,{minR:6,maxR:36}):{bubbles:[],excluded:[]},[filtered.rows,metric]);
  const placed=useMemo(()=>packCircles(built.bubbles.map(b=>({id:b.id,r:b.radius})),W,H,4),[built.bubbles]);
  const byId=useMemo(()=>new Map(built.bubbles.map(b=>[b.id,b])),[built.bubbles]);
  const chosen=selected?byId.get(selected)??null:null;

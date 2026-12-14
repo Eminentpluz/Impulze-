@@ -1,6 +1,6 @@
 import { createGeckoTerminal } from "../../../lib/providers/geckoterminal.ts";
 import { fingerprintPool } from "../../../engines/market/token-dna.ts";
-import { usdCompact,pct } from "../../../lib/format.ts";
+import { usdCompact } from "../../../lib/format.ts";
 import { Shell,Provenance,ErrorState,Empty } from "../../../components/ui.tsx";
 export const dynamic="force-dynamic";
 const terminal=createGeckoTerminal();

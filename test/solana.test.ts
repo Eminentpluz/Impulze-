@@ -96,8 +96,8 @@ test("RPC wallet activity endpoint requests signatures then parses recent transa
   const mint="So11111111111111111111111111111111111111112";
   const fetchImpl=(async(_url:string,init:RequestInit)=>{
     const body=JSON.parse(String(init.body)) as {method:string};
-    const payload=body.method==="getSignaturesForAddress"?[{signature:"signature"}]:{
-      result:{slot:1,blockTime:1,transaction:{message:{accountKeys:[{pubkey:wallet}]}},meta:{err:null,fee:1,preBalances:[10],postBalances:[9],preTokenBalances:[],postTokenBalances:[{accountIndex:1,mint,owner:wallet,uiTokenAmount:{amount:"7",decimals:0}}]}}
+    const payload=body.method==="getSignaturesForAddress"?{jsonrpc:"2.0",id:1,result:[{signature:"signature"}]}:{
+      jsonrpc:"2.0",id:"signature",result:{slot:1,blockTime:1,transaction:{message:{accountKeys:[{pubkey:wallet}]}},meta:{err:null,fee:1,preBalances:[10],postBalances:[9],preTokenBalances:[],postTokenBalances:[{accountIndex:1,mint,owner:wallet,uiTokenAmount:{amount:"7",decimals:0}}]}}
     };
     return new Response(JSON.stringify(payload),{status:200,headers:{"content-type":"application/json"}});
   }) as typeof fetch;

@@ -7,6 +7,8 @@ export const metadata: Metadata = {
   description: "Solana blockchain intelligence, analytics and investigation platform.",
 };
 
+const themeBootstrap = `(()=>{try{const p=JSON.parse(localStorage.getItem("impulze:preferences:v1")||"{}");document.documentElement.dataset.theme=p.theme==="light"?"light":"dark"}catch{document.documentElement.dataset.theme="dark"}})()`;
+
 export default function RootLayout({ children }: { children: ReactNode }) {
-  return (<html lang="en"><body>{children}</body></html>);
+  return (<html lang="en" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: themeBootstrap }} /></head><body>{children}</body></html>);
 }

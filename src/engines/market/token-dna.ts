@@ -1,4 +1,4 @@
-import type { PoolSummary } from "../lib/providers/types.ts";
+import type { PoolSummary } from "../../lib/providers/types.ts";
 
 export type FingerprintBand = "very-low" | "low" | "moderate" | "high" | "very-high" | "unknown";
 export interface TokenFingerprint {

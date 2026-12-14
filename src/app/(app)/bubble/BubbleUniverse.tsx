@@ -18,6 +18,7 @@ const PALETTE=["#9B7BFF","#35C9F4","#39D6A0","#FFB84D","#FF718D","#5F9BFF","#D77
 function paletteIndex(id:string){let hash=2166136261;for(let i=0;i<id.length;i++){hash^=id.charCodeAt(i);hash=Math.imul(hash,16777619);}return (hash>>>0)%PALETTE.length;}
 export default function BubbleUniverse({markets,fetchedAt,stale,error,initialQuery="",searchedMint=null}:Props){
  const router=useRouter();
+ useEffect(()=>{const interval=window.setInterval(()=>router.refresh(),60_000);return ()=>window.clearInterval(interval);},[router]);
  const [metric,setMetric]=useState<Metric>("liquidity"),[filters,setFilters]=useState<Filters>({...NO_FILTERS,query:initialQuery}),[selected,setSelected]=useState<string|null>(null);
  const [holderData,setHolderData]=useState<{holders:{tokenAccount:string;owner:string;amountRaw:string;uiAmount:number|null}[];supplyRaw:string|null;decimals:number|null;note:string;source?:string}|null>(null);
  const [holderLoading,setHolderLoading]=useState(false),[holderError,setHolderError]=useState<string|null>(null);
@@ -89,7 +90,7 @@ export default function BubbleUniverse({markets,fetchedAt,stale,error,initialQue
        {mode==="symbol+value"&&<text x={p.x} y={p.y+13} textAnchor="middle" className="bu-value">{money(b.value)}</text>}
       </g>})}
      </svg></div>}
-    <div className="bu-legend"><span><i className="bu-dot low"/> Lower {labels[metric]}</span><span><i className="bu-dot high"/> Higher {labels[metric]}</span><span className="muted">Pool colours are stable across refreshes. Select a sphere to inspect its pool.</span></div>
+    <div className="bu-legend"><span><i className="bu-dot low"/> Lower {labels[metric]}</span><span><i className="bu-dot high"/> Higher {labels[metric]}</span><span className="muted">Pool colours are stable across refreshes. Auto-refreshes every 60 seconds. Select a sphere to inspect its pool.</span></div>
    </section>}
   {chosen&&<section className="bu-detail"><div className="bu-detail-head"><div><span className="bu-kicker">SELECTED POOL</span><h2>{chosen.input.name}</h2><p>{chosen.input.symbol} · {chosen.input.dex??"DEX not reported"}</p></div><button className="bu-reset" onClick={()=>setSelected(null)}>Close</button></div>
    <div className="bu-detail-grid">{[["Price",chosen.input.priceUsd===null?"—":usdPrice(chosen.input.priceUsd)],["Liquidity",money(chosen.input.liquidityUsd)],["24h volume",money(chosen.input.volume24hUsd)],["24h change",chosen.input.change24hPct===null?"—":`${chosen.input.change24hPct>=0?"+":""}${chosen.input.change24hPct.toFixed(2)}%`]].map(([k,v])=><div key={k}><span>{k}</span><strong className={k==="24h change"?changeClass(chosen.input.change24hPct):undefined}>{v}</strong></div>)}</div>

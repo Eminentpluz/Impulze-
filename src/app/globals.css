@@ -471,3 +471,22 @@ input:focus, button:focus-visible, a:focus-visible { outline: 2px solid var(--vi
   }
   .main .tbl-wrap th { font-size: 7px; }
 }
+
+
+/* Navigation category titles: bold, matching the feature-link text size. */
+.side .group h4 {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .06em;
+}
+@media (max-width: 900px) {
+  .side .mobile-category-tab {
+    font-size: 10px;
+    font-weight: 700;
+  }
+  .side .mobile-feature-heading {
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+}

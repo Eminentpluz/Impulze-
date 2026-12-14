@@ -51,16 +51,16 @@ export default async function XRay({ searchParams }: { searchParams: Promise<{ m
             <Checks title="Holder concentration" checks={extra.holderChecks} />
             {extra.holders.length > 0 && <div className="card">
               <h2>Largest observed token accounts</h2>
-              <p className="muted">Top 20 token accounts only. Owner resolution is best-effort; pool and program accounts may be included.</p>
+              <p className="muted">Top 20 token accounts only. The table lists all returned rows; owner resolution is best-effort, and pool or program accounts may be included.</p>
               <div className="tbl-wrap"><table><thead><tr><th>Account / owner</th><th>Amount</th><th>Supply share</th></tr></thead><tbody>
-                {extra.holders.slice(0,10).map((h,i)=><tr key={h.owner + i}><td className="mono" style={{wordBreak:"break-all"}}>{h.owner}</td><td className="num">{h.amount}</td><td className="num">{h.sharePct.toFixed(2)}%</td></tr>)}
+                {extra.holders.slice(0,20).map((h,i)=><tr key={h.owner + i}><td className="mono" style={{wordBreak:"break-all"}}>{h.owner}</td><td className="num">{h.amount}</td><td className="num">{h.sharePct.toFixed(2)}%</td></tr>)}
               </tbody></table></div>
             </div>}
             <Checks title="Liquidity risk" checks={extra.liquidityChecks} />
             {extra.pools.length > 0 && <div className="card">
-              <h2>Indexed liquidity pools</h2>
+              <h2>Indexed liquidity pools (up to 10)</h2>
               <div className="tbl-wrap"><table><thead><tr><th>Pool</th><th>Liquidity</th><th>24h volume</th></tr></thead><tbody>
-                {extra.pools.slice(0,5).map((p,i)=><tr key={p.name+i}><td>{p.name}</td><td className="num">{p.liquidityUsd.toLocaleString("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0})}</td><td className="num">{p.volume24hUsd.toLocaleString("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0})}</td></tr>)}
+                {extra.pools.map((p,i)=><tr key={p.name+i}><td>{p.name}</td><td className="num">{p.liquidityUsd.toLocaleString("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0})}</td><td className="num">{p.volume24hUsd.toLocaleString("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0})}</td></tr>)}
               </tbody></table></div>
               <p className="muted">Source: GeckoTerminal. Pool liquidity is not proof of locked or burned liquidity.</p>
             </div>}

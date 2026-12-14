@@ -39,7 +39,7 @@ export function NotificationsClient(){
         }
       }catch(e){out.push({id:rule.id,label:rule.mint.slice(0,6)+"…",change:null,message:e instanceof Error?e.message:"Check failed"});}
     }
-    setChecks(out);setLoading(false);setMessage("Market checks completed. Auto-monitoring runs every two minutes only while this page remains open and visible.");
+    setChecks(out);setLoading(false);setMessage("Market checks completed. If auto-monitor is enabled, it repeats every two minutes while this page remains open and visible.");
   }
   checkRef.current=checkAll;
   useEffect(()=>{if(!autoMonitor||!ready||!rules.length)return;const timer=window.setInterval(()=>{if(!document.hidden)void checkRef.current();},120_000);return()=>window.clearInterval(timer);},[autoMonitor,ready,rules.length]);

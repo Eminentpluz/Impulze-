@@ -36,7 +36,8 @@ export default async function PulseRadar({searchParams}:{searchParams:Promise<{q
   const observed: (ScoredPool | AlphaCandidate)[] = view === "trending" || view === "anomalies"
     ? scorePools(trending?.data ?? [])
     : discoverAlphaCandidates(fresh?.data ?? [], view === "discovery" ? (trending?.data ?? []) : [], 75);
-  const filtered = observed.filter(pool => {\n    if (view === "anomalies") { const turnover = pool.liquidityUsd && pool.volume24hUsd ? pool.volume24hUsd / pool.liquidityUsd : null; if (!(Math.abs(pool.change24hPct ?? 0) >= 30 || (turnover ?? 0) >= 10)) return false; }
+  const filtered = observed.filter(pool => {
+    if (view === "anomalies") { const turnover = pool.liquidityUsd && pool.volume24hUsd ? pool.volume24hUsd / pool.liquidityUsd : null; if (!(Math.abs(pool.change24hPct ?? 0) >= 30 || (turnover ?? 0) >= 10)) return false; }
     const matchesQuery = !q || pool.name.toLowerCase().includes(q.toLowerCase()) || (pool.dex ?? "").toLowerCase().includes(q.toLowerCase()) || (pool.baseTokenAddress ?? "").toLowerCase().includes(q.toLowerCase());
     const matchesLiquidity = minLiquidity === null || (pool.liquidityUsd !== null && pool.liquidityUsd >= minLiquidity);
     const matchesVolume = minVolume === null || (pool.volume24hUsd !== null && pool.volume24hUsd >= minVolume);
@@ -66,10 +67,10 @@ export default async function PulseRadar({searchParams}:{searchParams:Promise<{q
         {errors.length > 0 && filtered.length === 0 ? <ErrorState source="GeckoTerminal" error={new Error(errors.join("; "))}/> : filtered.length === 0 ? <Empty>No observed pools match these scanner filters. New-pool discovery excludes candidates with less than 75% metric coverage.</Empty> : (
           <div className="tbl-wrap">
             <table>
-              <thead><tr><th>Rank</th><th>Pool</th>{view !== "trending" && <th>Discovery</th>}<th>DEX</th><th className="r">Pulse</th><th className="r">Coverage</th><th className="r">Liquidity</th><th className="r">Volume 24h</th><th className="r">24h</th><th>Investigate</th></tr></thead>
+              <thead><tr><th>Rank</th><th>Pool</th>{(view === "new" || view === "discovery") && <th>Discovery</th>}<th>DEX</th><th className="r">Pulse</th><th className="r">Coverage</th><th className="r">Liquidity</th><th className="r">Volume 24h</th><th className="r">24h</th><th>Investigate</th></tr></thead>
               <tbody>{filtered.map((pool,index) => (
                 <tr key={pool.address}>
-                  <td>{index + 1}</td><td>{pool.name}</td>{view !== "trending" && <td>{"discoverySource" in pool && pool.discoverySource === "new-pool-feed" ? "New pool" : "Trending feed"}</td>}<td>{pool.dex ?? "—"}</td>
+                  <td>{index + 1}</td><td>{pool.name}</td>{(view === "new" || view === "discovery") && <td>{"discoverySource" in pool && pool.discoverySource === "new-pool-feed" ? "New pool" : "Trending feed"}</td>}<td>{pool.dex ?? "—"}</td>
                   <td className="r num">{pool.pulse.score === null ? "—" : pool.pulse.score + "/100"}</td>
                   <td className="r num">{pool.pulse.coverage}%</td><td className="r num">{usdCompact(pool.liquidityUsd)}</td><td className="r num">{usdCompact(pool.volume24hUsd)}</td>
                   <td className={`r num ${changeClass(pool.change24hPct)}`}>{pct(pool.change24hPct)}</td>

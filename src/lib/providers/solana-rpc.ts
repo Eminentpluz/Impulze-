@@ -44,7 +44,12 @@ function uiAmount(raw: bigint, decimals: number): string {
 }
 
 export function parseWalletActivity(json: unknown, address: string, signature: string): WalletActivity | null {
-  if (!isRecord(json) || !("result" in json)) throw new Error("expected transaction JSON-RPC result");
+  if (!isRecord(json)) throw new Error("expected JSON-RPC response object");
+  if (isRecord(json.error)) {
+    const message = typeof json.error.message === "string" ? json.error.message : "RPC request failed";
+    throw new Error(message);
+  }
+  if (!("result" in json)) throw new Error("expected transaction JSON-RPC result");
   const tx = json.result;
   if (tx === null) return null;
   if (!isRecord(tx) || !isRecord(tx.meta)) throw new Error("transaction metadata unavailable");

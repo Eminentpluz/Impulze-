@@ -19,6 +19,7 @@ export function NotificationsClient(){
     setRules(v=>[{id:address+":"+direction,mint:address,direction,threshold:level,lastNotifiedAt:0},...v]);setMint("");setMessage("");
   }
   async function checkAll(){
+    if(loading)return;
     if(!rules.length){setMessage("Add an alert rule first.");return;}
     setLoading(true);setMessage("");const out:Check[]=[];
     for(const rule of rules){

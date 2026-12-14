@@ -10,7 +10,7 @@ const candles:OhlcvCandle[]=[
 test("replay summary respects newest-first candle order",()=>{
  const summary=summarizeReplay(candles)!;
  assert.equal(summary.startClose,10);assert.equal(summary.latestClose,13);
- assert.equal(summary.netChangePct,30);assert.equal(summary.high,14);assert.equal(summary.low,7);
+ assert.ok(Math.abs(summary.netChangePct-30)<1e-9);assert.equal(summary.high,14);assert.equal(summary.low,7);
  assert.equal(summary.totalVolume,100);assert.equal(summary.positiveCandlePct,100);
 });
 test("replay summary returns null for empty or invalid baseline history",()=>{

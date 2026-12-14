@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHttpClient } from "../src/lib/http.ts";
-import { createSolanaRpc, parseMintAccount, parseWalletActivity } from "../src/lib/providers/solana-rpc.ts";
+import { createSolanaRpc, parseMintAccount, parseSignatures, parseWalletActivity } from "../src/lib/providers/solana-rpc.ts";
 import { evaluateMint, runTokenXRay } from "../src/engines/risk/xray.ts";
 import { loadMarketOverview } from "../src/engines/market/overview.ts";
 import { isSolanaAddress } from "../src/lib/validate.ts";
@@ -105,4 +105,11 @@ test("RPC wallet activity endpoint requests signatures then parses recent transa
   const result=await createSolanaRpc({url:"https://rpc.test",isPublicDefault:false},http).getWalletActivity(wallet,5);
   assert.equal(result.data.length,1);
   assert.equal(result.data[0]?.tokenChanges[0]?.delta,"7");
+});
+
+
+test("parses Solana JSON-RPC signature result envelope and rejects RPC errors", () => {
+  assert.deepEqual(parseSignatures({jsonrpc:"2.0",id:1,result:[{signature:"sig-1"},{signature:"sig-2",err:null}]}),["sig-1","sig-2"]);
+  assert.throws(() => parseSignatures({jsonrpc:"2.0",id:1,error:{code:-32005,message:"Node is behind"}}),/Node is behind/);
+  assert.throws(() => parseSignatures([{signature:"not-an-rpc-envelope"}]),/JSON-RPC response object/);
 });

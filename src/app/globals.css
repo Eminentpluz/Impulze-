@@ -582,3 +582,30 @@ a, button, input, select, textarea {
   }
 }
 
+/* Settings workspace */
+.settings-page{display:grid;gap:16px;max-width:900px}
+.settings-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.settings-eyebrow{margin:0 0 6px;color:var(--violet-2);font:10px var(--mono);letter-spacing:.14em}
+.settings-saved{color:var(--pos);font-size:11px;border:1px solid rgba(36,199,139,.25);background:rgba(36,199,139,.07);border-radius:999px;padding:5px 9px;white-space:nowrap}
+.settings-section{margin:0}
+.settings-section-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:6px}
+.settings-section-head h2,.settings-info h2{margin:0 0 4px;font-size:14px}
+.settings-section-head p,.settings-info>p{margin:0;color:var(--muted);font-size:12px;line-height:1.6}
+.settings-icon{display:grid;place-items:center;width:34px;height:34px;border:1px solid #3a3050;border-radius:9px;color:#c7b4ff;background:#211a31;font:600 13px var(--mono);flex:0 0 auto}
+.settings-row{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:16px 0;border-top:1px solid var(--border)}
+.settings-copy{min-width:0}
+.settings-copy strong{font-size:13px;font-weight:600}
+.settings-copy p{margin:4px 0 0;color:var(--muted);font-size:11px;line-height:1.55;max-width:620px}
+.settings-switch{position:relative;flex:0 0 44px;width:44px;height:25px;padding:3px;border:1px solid #484454;border-radius:999px;background:#272530;cursor:pointer;transition:background .2s,border-color .2s}
+.settings-switch span{display:block;width:17px;height:17px;border-radius:50%;background:#aaa5b5;transition:transform .2s,background .2s}
+.settings-switch.is-on{background:#6542b5;border-color:#9270e5}
+.settings-switch.is-on span{transform:translateX(19px);background:#fff}
+.settings-switch:focus-visible{outline:2px solid var(--violet-2);outline-offset:3px}
+.settings-info{margin:0}
+.settings-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px}
+.settings-footnote{margin:0;color:var(--muted);font-size:10px;line-height:1.6}
+html[data-density="compact"] .main .card{padding:11px;margin-bottom:10px}
+html[data-density="compact"] .main{padding-top:20px}
+html[data-motion="off"] *,html[data-motion="off"] *::before,html[data-motion="off"] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+@media(max-width:600px){.settings-heading{align-items:center}.settings-row{gap:10px;padding:13px 0}.settings-copy p{font-size:10px}.settings-actions{align-items:flex-start;flex-direction:column}.settings-saved{font-size:10px}}
+

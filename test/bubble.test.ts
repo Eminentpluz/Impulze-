@@ -38,8 +38,10 @@ test("radius stays inside [minR,maxR] and grows with intensity (area-proportiona
   assert.equal(radiusFor(2, RANGE), 80);
   assert.equal(radiusFor(-1, RANGE), 12);
   assert.ok(radiusFor(0.5, RANGE) > radiusFor(0.25, RANGE));
-  // area ratio between t=1 and t=0.25 of the *extra* radius is 2:1 (sqrt law)
-  assert.ok(Math.abs((radiusFor(1, RANGE) - 12) / (radiusFor(0.25, RANGE) - 12) - 2) < 1e-9);
+  // Extra visible area (r² - minR²) tracks intensity directly.
+  const fullArea = radiusFor(1, RANGE) ** 2 - RANGE.minR ** 2;
+  const quarterArea = radiusFor(0.25, RANGE) ** 2 - RANGE.minR ** 2;
+  assert.ok(Math.abs(fullArea / quarterArea - 4) < 1e-9);
 });
 
 test("colour ramps hit their endpoints; momentum colours are green/red/neutral", () => {

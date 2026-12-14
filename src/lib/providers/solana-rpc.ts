@@ -24,9 +24,14 @@ export function parseMintAccount(json: unknown): ParsedMint | null {
   return { owner: value.owner, program: value.owner, decimals: Number(i.decimals), supplyRaw: String(i.supply), mintAuthority: typeof i.mintAuthority === "string" ? i.mintAuthority : null, freezeAuthority: typeof i.freezeAuthority === "string" ? i.freezeAuthority : null };
 }
 
-function parseSignatures(json: unknown): string[] {
-  if (!Array.isArray(json)) throw new Error("expected signature array");
-  return json.flatMap(row => isRecord(row) && typeof row.signature === "string" ? [row.signature] : []);
+export function parseSignatures(json: unknown): string[] {
+  if (!isRecord(json)) throw new Error("expected JSON-RPC response object");
+  if (isRecord(json.error)) {
+    const message = typeof json.error.message === "string" ? json.error.message : "RPC request failed";
+    throw new Error(message);
+  }
+  if (!Array.isArray(json.result)) throw new Error("expected result signature array");
+  return json.result.flatMap(row => isRecord(row) && typeof row.signature === "string" ? [row.signature] : []);
 }
 
 function uiAmount(raw: bigint, decimals: number): string {

@@ -23,6 +23,7 @@ export function discoverAlphaCandidates(newPools: PoolSummary[], trendingPools: 
     const pulse = calculatePulse({ liquidityUsd: pool.liquidityUsd, volume24hUsd: pool.volume24hUsd, change24hPct: pool.change24hPct });
     if (pulse.score === null || pulse.coverage < minimumCoverage) continue;
     const key = pool.baseTokenAddress ?? pool.address;
+    if (byMint.has(key)) continue;
     byMint.set(key, { ...pool, pulse, discoverySource });
   }
   return [...byMint.values()].sort((a, b) => {

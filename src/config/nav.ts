@@ -15,7 +15,7 @@ export const NAV: NavGroup[] = [
   ] },
   { title: "Ecosystem", items: [
     { label: "Developer API", href: "/api" }, { label: "Media & Reports", href: "/reports" },
-    { label: "Community Intelligence", href: null }, { label: "Integrations", href: "/integrations" },
+    { label: "Community Intelligence", href: "/community" }, { label: "Integrations", href: "/integrations" },
   ] },
   { title: "Personal", items: [{ label: "Watchlists", href: "/watchlists" }, { label: "Notifications", href: "/notifications" }, { label: "Settings", href: "/settings" }] },
 ];

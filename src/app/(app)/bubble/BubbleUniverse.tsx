@@ -54,40 +54,18 @@ export default function BubbleUniverse({markets,fetchedAt,stale,error,initialQue
   <div className="bu-stats"><div><span>Matched pools</span><strong>{error&&markets.length===0?"—":filtered.rows.length}</strong></div><div><span>Observed pools</span><strong>{error&&markets.length===0?"—":markets.length}</strong></div><div><span>Matched liquidity</span><strong>{error&&markets.length===0?"—":money(filtered.rows.reduce((s,m)=>s+(m.liquidityUsd??0),0))}</strong></div><div><span>Matched 24h volume</span><strong>{error&&markets.length===0?"—":money(filtered.rows.reduce((s,m)=>s+(m.volume24hUsd??0),0))}</strong></div></div>
   {searchedMint&&<div className="banner">Showing GeckoTerminal pools indexed for mint <code style={{overflowWrap:"anywhere"}}>{searchedMint}</code>.</div>}{error&&<div className="banner err" role="alert">{error}</div>}
   {unavailable?<div className="bu-unavailable"><strong>{labels[metric]} · unavailable</strong><p>{unavailable}</p><small>No placeholder bubbles or estimated wallet data are displayed.</small></div>:
-   <section className="bu-map-card"><div className="bu-map-head"><div><h2>Bubble Universe</h2><p>Glossy 3D pool spheres use stable colour identities; sphere size represents {labels[metric].toLowerCase()}.</p></div><div className="row">{!error&&<span className="pill ok">Live provider data</span>}<button className="bu-reset" onClick={()=>router.refresh()}>Refresh data ↻</button></div></div>
+   <section className="bu-map-card"><div className="bu-map-head"><div><h2>Bubble Universe</h2><p>Clean, colour-coded pool bubbles use stable identities; bubble size represents {labels[metric].toLowerCase()}.</p></div><div className="row">{!error&&<span className="pill ok">Live provider data</span>}<button className="bu-reset" onClick={()=>router.refresh()}>Refresh data ↻</button></div></div>
     {built.bubbles.length===0?<div className="bu-empty">No pools match these filters or no usable {labels[metric].toLowerCase()} values were returned.</div>:
      <div className="bu-svg-wrap"><svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`3D Solana pool spheres sized by ${labels[metric]}`}>
       <defs>
-       {PALETTE.map((color,i)=><radialGradient key={i} id={`bu-sphere-${i}`} cx="29%" cy="21%" r="82%">
-        <stop offset="0%" stopColor="#FFFFFF" stopOpacity="1"/>
-        <stop offset="6%" stopColor="#FFFFFF" stopOpacity=".92"/>
-        <stop offset="13%" stopColor={color} stopOpacity="1"/>
-        <stop offset="24%" stopColor="#FFFFFF" stopOpacity=".48"/>
-        <stop offset="31%" stopColor={color} stopOpacity="1"/>
-        <stop offset="48%" stopColor={color} stopOpacity=".96"/>
-        <stop offset="66%" stopColor="#171321" stopOpacity=".72"/>
-        <stop offset="78%" stopColor={color} stopOpacity=".9"/>
-        <stop offset="91%" stopColor="#090812" stopOpacity=".98"/>
-        <stop offset="100%" stopColor="#030208" stopOpacity="1"/>
-       </radialGradient>)}
-       <linearGradient id="bu-metal-sheen" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stopColor="#FFFFFF" stopOpacity=".42"/>
-        <stop offset="24%" stopColor="#FFFFFF" stopOpacity=".08"/>
-        <stop offset="48%" stopColor="#FFFFFF" stopOpacity="0"/>
-        <stop offset="72%" stopColor="#000000" stopOpacity=".12"/>
-        <stop offset="100%" stopColor="#FFFFFF" stopOpacity=".18"/>
-       </linearGradient>
        <filter id="bu-shadow" x="-60%" y="-60%" width="220%" height="240%"><feGaussianBlur in="SourceAlpha" stdDeviation="5" result="blur"/><feOffset dy="7" result="offset"/><feColorMatrix in="offset" type="matrix" values="0 0 0 0 0.01 0 0 0 0 0.005 0 0 0 0 0.04 0 0 0 .8 0" result="shadow"/><feMerge><feMergeNode in="shadow"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
        <radialGradient id="bu-gloss" cx="28%" cy="18%" r="70%"><stop offset="0%" stopColor="#fff" stopOpacity=".62"/><stop offset="48%" stopColor="#fff" stopOpacity=".12"/><stop offset="100%" stopColor="#fff" stopOpacity="0"/></radialGradient>
       </defs>
       {placed.map(p=>{const b=byId.get(p.id);if(!b)return null;const mode=labelMode(p.r);const palette=paletteIndex(b.id);const active=selected===b.id;return <g key={p.id} className={active?"bu-bubble selected":"bu-bubble"} role="button" tabIndex={0} aria-pressed={active} aria-label={`${b.input.name}, ${money(b.value)}`} onClick={()=>setSelected(b.id)} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setSelected(b.id)}}}>
-       <ellipse cx={p.x+2} cy={p.y+p.r*.82} rx={p.r*.82} ry={p.r*.23} fill="#020108" opacity=".58" filter="url(#bu-shadow)"/>
-       <circle cx={p.x} cy={p.y} r={p.r} fill={`url(#bu-sphere-${palette})`} stroke={active?"#fff":PALETTE[palette]} strokeOpacity={active?1:.72} strokeWidth={active?2.8:1.1} filter="url(#bu-shadow)"/>
-       <ellipse cx={p.x-p.r*.13} cy={p.y-p.r*.28} rx={p.r*.61} ry={p.r*.48} fill="url(#bu-gloss)" opacity=".82" pointerEvents="none"/>
-       <circle cx={p.x} cy={p.y} r={p.r*.985} fill="url(#bu-metal-sheen)" opacity=".72" pointerEvents="none"/>
-       <path d={`M ${p.x-p.r*.56} ${p.y-p.r*.38} Q ${p.x-p.r*.3} ${p.y-p.r*.77} ${p.x+p.r*.08} ${p.y-p.r*.76}`} fill="none" stroke="#fff" strokeOpacity=".58" strokeWidth={Math.max(1,p.r*.035)} strokeLinecap="round" pointerEvents="none"/>
-       {mode!=="none"&&<text x={p.x} y={p.y+(mode==="symbol+value"?-3:4)} textAnchor="middle" className="bu-symbol">{b.input.symbol.slice(0,10)}</text>}
-       {mode==="symbol+value"&&<text x={p.x} y={p.y+13} textAnchor="middle" className="bu-value">{money(b.value)}</text>}
+       <circle cx={p.x} cy={p.y} r={p.r} fill={PALETTE[palette]} fillOpacity=".92" stroke={active?"#FFFFFF":"rgba(255,255,255,.5)"} strokeWidth={active?2.8:1.1}/>
+       {mode!=="none"&&<text x={p.x} y={p.y+(mode==="symbol+value"?-3:4)} textAnchor="middle" className="bu-symbol">{b.input.symbol.slice(0, p.r<18?5:10)}</text>}
+       {mode==="symbol+value"&&<text x={p.x} y={p.y+11} textAnchor="middle" className="bu-value">{money(b.value)}</text>}
+       <title>{b.input.name} · {money(b.value)}</title>
       </g>})}
      </svg></div>}
     <div className="bu-legend"><span><i className="bu-dot low"/> Lower {labels[metric]}</span><span><i className="bu-dot high"/> Higher {labels[metric]}</span><span className="muted">Pool colours are stable across refreshes. Auto-refreshes every 60 seconds. Select a sphere to inspect its pool.</span></div>

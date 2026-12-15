@@ -59,10 +59,21 @@ export default function BubbleUniverse({markets,fetchedAt,stale,error,initialQue
      <div className="bu-svg-wrap"><svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`3D Solana pool spheres sized by ${labels[metric]}`}>
       <defs>
        <filter id="bu-shadow" x="-60%" y="-60%" width="220%" height="240%"><feGaussianBlur in="SourceAlpha" stdDeviation="5" result="blur"/><feOffset dy="7" result="offset"/><feColorMatrix in="offset" type="matrix" values="0 0 0 0 0.01 0 0 0 0 0.005 0 0 0 0 0.04 0 0 0 .8 0" result="shadow"/><feMerge><feMergeNode in="shadow"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-       <radialGradient id="bu-gloss" cx="28%" cy="18%" r="70%"><stop offset="0%" stopColor="#fff" stopOpacity=".62"/><stop offset="48%" stopColor="#fff" stopOpacity=".12"/><stop offset="100%" stopColor="#fff" stopOpacity="0"/></radialGradient>
+       <radialGradient id="bu-bubble-depth" cx="28%" cy="22%" r="78%">
+        <stop offset="0%" stopColor="#fff" stopOpacity=".28"/>
+        <stop offset="42%" stopColor="#fff" stopOpacity=".06"/>
+        <stop offset="100%" stopColor="#090611" stopOpacity=".30"/>
+       </radialGradient>
+       <radialGradient id="bu-bubble-edge" cx="50%" cy="45%" r="58%">
+        <stop offset="68%" stopColor="#fff" stopOpacity="0"/>
+        <stop offset="100%" stopColor="#fff" stopOpacity=".16"/>
+       </radialGradient>
       </defs>
       {placed.map(p=>{const b=byId.get(p.id);if(!b)return null;const mode=labelMode(p.r);const palette=paletteIndex(b.id);const active=selected===b.id;return <g key={p.id} className={active?"bu-bubble selected":"bu-bubble"} role="button" tabIndex={0} aria-pressed={active} aria-label={`${b.input.name}, ${money(b.value)}`} onClick={()=>setSelected(b.id)} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setSelected(b.id)}}}>
-       <circle cx={p.x} cy={p.y} r={p.r} fill={PALETTE[palette]} fillOpacity=".92" stroke={active?"#FFFFFF":"rgba(255,255,255,.5)"} strokeWidth={active?2.8:1.1}/>
+       <circle cx={p.x} cy={p.y} r={p.r} fill={PALETTE[palette]} stroke={active?"#FFFFFF":"rgba(255,255,255,.34)"} strokeWidth={active?2.4:0.9}/>
+       <circle cx={p.x} cy={p.y} r={p.r-.5} fill="url(#bu-bubble-depth)" pointerEvents="none"/>
+       <circle cx={p.x} cy={p.y} r={p.r-.5} fill="url(#bu-bubble-edge)" pointerEvents="none"/>
+       <ellipse cx={p.x-p.r*.25} cy={p.y-p.r*.34} rx={p.r*.30} ry={p.r*.13} fill="#fff" opacity=".20" transform={"rotate(-34 "+(p.x-p.r*.25)+" "+(p.y-p.r*.34)+")"} pointerEvents="none"/>
        {mode!=="none"&&<text x={p.x} y={p.y+(mode==="symbol+value"?-3:4)} textAnchor="middle" className="bu-symbol">{b.input.symbol.slice(0, p.r<18?5:10)}</text>}
        {mode==="symbol+value"&&<text x={p.x} y={p.y+11} textAnchor="middle" className="bu-value">{money(b.value)}</text>}
        <title>{b.input.name} · {money(b.value)}</title>

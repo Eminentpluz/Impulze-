@@ -25,8 +25,6 @@ export function Sidebar() {
 
   function openGroup(group: (typeof mobileGroups)[number]) {
     setSelectedGroup(group.key);
-    const firstAvailableItem = group.items.find((item) => item.href);
-    if (firstAvailableItem?.href) router.push(firstAvailableItem.href);
   }
 
   return (

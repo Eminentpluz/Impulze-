@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { NAV } from "../config/nav.ts";
 
 const mobileGroups = NAV.map((group, index) => ({
@@ -13,7 +13,6 @@ const mobileGroups = NAV.map((group, index) => ({
 
 export function Sidebar() {
   const path = usePathname();
-  const router = useRouter();
   const currentGroup = mobileGroups.find((group) => group.items.some((item) => item.href === path))?.key ?? "Overview";
   const [selectedGroup, setSelectedGroup] = useState(currentGroup);
 
@@ -25,8 +24,6 @@ export function Sidebar() {
 
   function openGroup(group: (typeof mobileGroups)[number]) {
     setSelectedGroup(group.key);
-    const firstAvailableItem = group.items.find((item) => item.href);
-    if (firstAvailableItem?.href) router.push(firstAvailableItem.href);
   }
 
   return (

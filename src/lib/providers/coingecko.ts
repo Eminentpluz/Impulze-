@@ -109,24 +109,50 @@ export function createCoinGecko(
             validate: parseMarketCoins,
           });
         } catch (error) {
-          // Some CoinGecko deployments reject optional market fields. Retry the
-          // same exact IDs with the minimum supported market query, not fake data.
+          // Retry a minimal request when optional fields are rejected.
           if (!(error instanceof ProviderError) || error.status !== 400) throw error;
-          return http.get<MarketCoin[]>("/coins/markets", {
-            query: { vs_currency: "usd", ids, per_page: batch.length, page: 1 },
-            validate: parseMarketCoins,
-          });
+          try {
+            return await http.get<MarketCoin[]>("/coins/markets", {
+              query: { vs_currency: "usd", ids, per_page: batch.length, page: 1 },
+              validate: parseMarketCoins,
+            });
+          } catch (retryError) {
+            // Keep catalogue search useful even if CoinGecko refuses market
+            // enrichment for an ID batch. These fields come directly from /search;
+            // unavailable price/volume/cap values remain null, never fabricated.
+            if (!(retryError instanceof ProviderError) || retryError.status !== 400) throw retryError;
+            return {
+              data: batch.map((coin): MarketCoin => ({
+                id: coin.id,
+                symbol: coin.symbol,
+                name: coin.name,
+                rank: coin.rank,
+                priceUsd: null,
+                marketCapUsd: null,
+                volume24hUsd: null,
+                change24hPct: null,
+              })),
+              meta: {
+                ...search.meta,
+                source: "coingecko search catalogue",
+                cached: search.meta.cached,
+                stale: search.meta.stale,
+                latencyMs: 0,
+              },
+            };
+          }
         }
       }));
 
       const data = marketResults.flatMap((result) => result.data);
       data.sort((a, b) => (a.rank ?? Number.MAX_SAFE_INTEGER) - (b.rank ?? Number.MAX_SAFE_INTEGER));
       const latest = marketResults[marketResults.length - 1]!;
+      const catalogueOnly = marketResults.every((result) => result.meta.source === "coingecko search catalogue");
       return {
         data,
         meta: {
           ...latest.meta,
-          source: "coingecko search + markets",
+          source: catalogueOnly ? "coingecko search catalogue" : "coingecko search + markets",
           cached: search.meta.cached && marketResults.every((result) => result.meta.cached),
           stale: search.meta.stale || marketResults.some((result) => result.meta.stale),
           latencyMs: search.meta.latencyMs + marketResults.reduce((sum, result) => sum + result.meta.latencyMs, 0),

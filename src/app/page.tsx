@@ -56,7 +56,7 @@ function ProductPreview() {
               <div className="preview-panel preview-signal"><span>DISCOVERY</span><b>Explore the Solana market.</b><div className="preview-tags"><i /><i /><i /></div></div>
             </div>
           </div>
-          <div className="preview-bottom"><span><i /> Connected workspace</span><span>Explore tools <b>↗</b></span></div>
+          <div className="preview-bottom"><span><i /> Platform preview</span><span>Explore tools <b>↗</b></span></div>
         </div>
       </div>
       <div className="preview-caption">A workspace built around observable data, not invented certainty.</div>

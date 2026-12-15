@@ -43,7 +43,6 @@ export default async function WhatIf({searchParams}:{searchParams:Promise<{mint?
         <div className="tbl-wrap"><table><thead><tr><th>Liquidity reduction</th><th className="r">0.25× trade</th><th className="r">0.5× trade</th><th className="r">1× trade</th><th className="r">2× trade</th></tr></thead><tbody>
           {[0,25,50,75].map(shock=><tr key={shock}><td>{shock}%</td>{[0.25,0.5,1,2].map(multiple=>{const cell=matrix.find(v=>v.liquidityReductionPct===shock&&v.tradeMultiple===multiple);return <td key={multiple} className="r num">{cell?cell.estimatedPostTradePriceImpactPct.toFixed(2)+"%":"—"}</td>;})}</tr>)}
         </tbody></table></div>
-        <p className="muted">Model: constant-product AMM, approximating quote-side reserves as 50% of reported total TVL. Buy-side only. Excludes fees, routing, concentrated liquidity, actual reserve composition and execution conditions. Not a sell-off forecast, portfolio simulation or trading quote.</p>
         {result&&<Provenance meta={result.meta}/>}
       </>}
     </section>

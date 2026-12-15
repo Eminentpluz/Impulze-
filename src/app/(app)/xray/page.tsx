@@ -4,6 +4,7 @@ import { createSolanaRpc } from "../../../lib/providers/solana-rpc.ts";
 import { runTokenXRay } from "../../../engines/risk/xray.ts";
 import { loadXRayIntel } from "../../../engines/risk/xray-intelligence.ts";
 import { Shell, Provenance, ErrorState } from "../../../components/ui.tsx";
+import { WatchlistButton } from "../../../components/WatchlistButton.tsx";
 
 export const dynamic = "force-dynamic";
 
@@ -43,6 +44,7 @@ export default async function XRay({ searchParams }: { searchParams: Promise<{ m
           <div className="card">
             <h2>Mint</h2>
             <p className="mono" style={{ wordBreak: "break-all", margin: 0 }}>{d.mint}</p>
+            <div style={{ marginTop: 12 }}><WatchlistButton mint={d.mint} label={"Token " + d.mint.slice(0, 6)} /></div>
             <p className="muted num" style={{ margin: "8px 0 0" }}>decimals {d.decimals} · raw supply {d.supplyRaw}</p>
           </div>
           <Checks title="Authority security" checks={checks} />

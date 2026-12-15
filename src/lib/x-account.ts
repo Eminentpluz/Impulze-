@@ -6,7 +6,7 @@ const SESSION_COOKIE="impulze_x_session";
 const OAUTH_COOKIE="impulze_x_oauth";
 const scopes=["tweet.read","users.read","offline.access"];
 function required(name:string){const v=process.env[name]?.trim();if(!v)throw new Error(name+" is not configured");return v;}
-function sessionSecret(){return required("X_SESSION_SECRET");}
+function sessionSecret(){const value=required("X_SESSION_SECRET");if(value.length<32)throw new Error("X_SESSION_SECRET must contain at least 32 characters");return value;}
 function encryptionKey(){const raw=required("X_TOKEN_ENCRYPTION_KEY");if(!/^[a-f0-9]{64}$/i.test(raw))throw new Error("X_TOKEN_ENCRYPTION_KEY must be 64 hexadecimal characters");return Buffer.from(raw,"hex");}
 function sign(value:string){return createHmac("sha256",sessionSecret()).update(value).digest("base64url");}
 function safeEqual(a:string,b:string){const x=Buffer.from(a),y=Buffer.from(b);return x.length===y.length&&timingSafeEqual(x,y);}

@@ -13,7 +13,6 @@ export default async function TimeMachine({searchParams}:{searchParams:Promise<{
   if(pool){try{candles=await terminal.poolOhlcv(pool,{timeframe,limit});}catch(e){error=e instanceof Error?e.message:"OHLCV provider unavailable";}}
   else{try{pools=await terminal.trendingPools();}catch(e){error=e instanceof Error?e.message:"Pool provider unavailable";}}
   const summary=candles?summarizeReplay(candles.data):null;
-  return <Shell title="Market Time Machine" sub="Explore historical OHLCV candles and replay-window statistics for observed Solana pools. This is not a full transaction replay.">
     <section className="card">
       <h2>{pool?"Historical pool candles":"Choose a pool to inspect"}</h2>
       {pool&&<form method="get" className="row" style={{marginBottom:14}}>
@@ -40,7 +39,6 @@ export default async function TimeMachine({searchParams}:{searchParams:Promise<{
         </tbody></table></div>
         <Provenance meta={candles.meta}/>
       </>}
-      <p className="muted">Source: GeckoTerminal OHLCV. Public API coverage and retention vary by pool. The summary uses only returned candles; it does not reconstruct wallets, individual swaps or unobserved periods.</p>
     </section>
   </Shell>;
 }

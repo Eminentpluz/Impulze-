@@ -14,6 +14,7 @@ export default async function SmartMoney({searchParams}:{searchParams:Promise<{a
     if(!heliusResult){try{rpcResult=await rpc.getWalletActivity(address,10);}catch(e){if(!error)error=e instanceof Error?e.message:"Solana RPC request failed";}}
   }
   const transfers=heliusResult?.data.data??[],activity=rpcResult?.data??[];
+  return <Shell title="Smart Money" sub="Inspect wallet movement evidence.">
     <section className="card"><h2>Wallet activity explorer</h2>
       <form method="get" className="row">
         <input name="address" type="text" defaultValue={address} placeholder="Paste Solana wallet address" aria-label="Wallet address" spellCheck={false}/>

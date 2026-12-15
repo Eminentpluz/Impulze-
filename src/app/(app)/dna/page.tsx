@@ -2,6 +2,7 @@ import { createGeckoTerminal } from "../../../lib/providers/geckoterminal.ts";
 import { fingerprintPool } from "../../../engines/market/token-dna.ts";
 import { usdCompact } from "../../../lib/format.ts";
 import { Shell,Provenance,ErrorState,Empty } from "../../../components/ui.tsx";
+import { WatchlistButton } from "../../../components/WatchlistButton.tsx";
 export const dynamic="force-dynamic";
 const terminal=createGeckoTerminal();
 const changeClass=(v:number|null)=>v===null||v===0?"muted":v>0?"pos":"neg";
@@ -20,11 +21,10 @@ export default async function TokenDNA({searchParams}:{searchParams:Promise<{min
         <button className="btn" type="submit">Analyse token</button>
         {mint&&<a className="btn ghost" href="/dna">Trending pools</a>}
       </form>
-      <p className="muted">Each fingerprint describes a provider-reported pool snapshot. Confidence is metric availability, not confidence in future performance, token safety or wallet behaviour. A token can have multiple pools.</p>
       {error?<ErrorState source="GeckoTerminal" error={new Error(error)}/>:rows.length===0?<Empty>{mint?"No Solana pools were returned for this mint.":"No trending pools returned."}</Empty>:<div className="tbl-wrap"><table>
         <thead><tr><th>Pair</th><th>Activity</th><th>Momentum</th><th>Liquidity depth</th><th className="r">Turnover</th><th className="r">Coverage</th><th>Evidence</th></tr></thead>
         <tbody>{rows.map(p=><tr key={p.address}>
-          <td><strong>{p.name}</strong><div className="muted">{p.dex??"DEX unknown"} · {usdCompact(p.liquidityUsd)} liquidity</div></td>
+          <td><strong>{p.name}</strong><div className="muted">{p.dex??"DEX unknown"} · {usdCompact(p.liquidityUsd)} liquidity</div><div style={{ marginTop: 6 }}><WatchlistButton mint={p.baseTokenAddress} label={p.name} /></div></td>
           <td>{title(p.fingerprint.activity)}</td><td className={changeClass(p.change24hPct)}>{title(p.fingerprint.momentum)}</td><td>{title(p.fingerprint.liquidityDepth)}</td>
           <td className="r num">{p.fingerprint.turnover===null?"n/a":p.fingerprint.turnover.toFixed(2)+"×"}</td>
           <td className="r num">{p.fingerprint.dataCoverage}%</td>

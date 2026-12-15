@@ -1,6 +1,7 @@
 import { createGeckoTerminal } from "../../../lib/providers/geckoterminal.ts";
 import { usdCompact, pct } from "../../../lib/format.ts";
 import { Shell, Provenance, ErrorState, Empty } from "../../../components/ui.tsx";
+import { WatchlistButton } from "../../../components/WatchlistButton.tsx";
 import { discoverAlphaCandidates, scorePools, type ScoredPool, type AlphaCandidate } from "../../../radar/pool-intelligence.ts";
 export const dynamic = "force-dynamic";
 const terminal = createGeckoTerminal();
@@ -50,7 +51,6 @@ export default async function PulseRadar({searchParams}:{searchParams:Promise<{q
     <Shell title="Pulse Radar" sub="One market discovery workspace for trending pools, new launches and transparent Pulse signals.">
       <section className="card">
         <h2>{heading} · {filtered.length} / {observed.length} pools</h2>
-        <p className="muted">Anomaly leads use the prior thresholds of absolute 24h movement ≥30% or volume-to-liquidity turnover ≥10×. Pulse is a transparent 0–100 heuristic from reported liquidity (30%), volume-to-liquidity turnover (20%) and positive 24h momentum (30%). New-pool discovery requires at least 75% metric coverage. Missing inputs are excluded and remaining weights are renormalised. It is not a prediction or investment rating.</p>
         <form method="get" action="/radar" className="row" style={{marginBottom:14}}>
           <select name="view" defaultValue={view} aria-label="Discovery source">
             <option value="trending">Trending pools</option><option value="new">New pools</option><option value="discovery">New + trending discoveries</option><option value="anomalies">Market anomaly leads</option>
@@ -70,7 +70,7 @@ export default async function PulseRadar({searchParams}:{searchParams:Promise<{q
               <thead><tr><th>Rank</th><th>Pool</th>{(view === "new" || view === "discovery") && <th>Discovery</th>}<th>DEX</th><th className="r">Pulse</th><th className="r">Coverage</th><th className="r">Liquidity</th><th className="r">Volume 24h</th><th className="r">24h</th><th>Investigate</th></tr></thead>
               <tbody>{filtered.map((pool,index) => (
                 <tr key={pool.address}>
-                  <td>{index + 1}</td><td>{pool.name}</td>{(view === "new" || view === "discovery") && <td>{"discoverySource" in pool && pool.discoverySource === "new-pool-feed" ? "New pool" : "Trending feed"}</td>}<td>{pool.dex ?? "—"}</td>
+                  <td>{index + 1}</td><td><strong>{pool.name}</strong><div style={{ marginTop: 6 }}><WatchlistButton mint={pool.baseTokenAddress} label={pool.name} /></div></td>{(view === "new" || view === "discovery") && <td>{"discoverySource" in pool && pool.discoverySource === "new-pool-feed" ? "New pool" : "Trending feed"}</td>}<td>{pool.dex ?? "—"}</td>
                   <td className="r num">{pool.pulse.score === null ? "—" : pool.pulse.score + "/100"}</td>
                   <td className="r num">{pool.pulse.coverage}%</td><td className="r num">{usdCompact(pool.liquidityUsd)}</td><td className="r num">{usdCompact(pool.volume24hUsd)}</td>
                   <td className={`r num ${changeClass(pool.change24hPct)}`}>{pct(pool.change24hPct)}</td>

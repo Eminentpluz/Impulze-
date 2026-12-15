@@ -1,0 +1,141 @@
+/* Mobile layout polish: preserve desktop composition and existing product structure. */
+@media (max-width: 900px) {
+  html, body { width: 100%; max-width: 100%; overflow-x: clip; }
+  .shell { width: 100%; min-width: 0; }
+  .main { min-width: 0; width: 100%; overflow-x: clip; }
+  .main > * { min-width: 0; max-width: 100%; }
+  .side { width: 100%; }
+  .mobile-primary-navigation { min-width: 0; }
+  .mobile-category-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .mobile-category-tab { overflow: hidden; text-overflow: ellipsis; }
+  .mobile-feature-section { min-width: 0; }
+  .mobile-feature-list { align-items: stretch; }
+  .mobile-feature-list .nav { min-height: 34px; justify-content: center; }
+  .main .card, .main .banner, .main .bu-root, .main .bu-toolbar,
+  .main .bu-map-card, .main .bu-detail { min-width: 0; max-width: 100%; }
+  .main img, .main svg, .main canvas { max-width: 100%; }
+  .main pre, .main code { overflow-wrap: anywhere; }
+}
+@media (max-width: 640px) {
+  .landing-page { width: 100%; overflow: clip; }
+  .landing-nav {
+    min-height: 62px;
+    height: auto;
+    padding: 12px 18px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+  }
+  .landing-nav nav { grid-column: 1 / -1; grid-row: 2; display: flex; gap: 22px; }
+  .landing-nav-cta { grid-column: 2; grid-row: 1; white-space: nowrap; }
+  .landing-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 28px;
+    padding: 54px 18px 34px;
+  }
+  .landing-hero-copy, .landing-hero-visual { width: 100%; min-width: 0; }
+  .landing-hero h1 {
+    max-width: 12ch;
+    font-size: clamp(38px, 10vw, 54px);
+    line-height: 1.02;
+    letter-spacing: -.045em;
+    overflow-wrap: normal;
+  }
+  .landing-hero-copy > p { max-width: 38rem; font-size: 15px; line-height: 1.65; }
+  .landing-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .landing-actions a { min-height: 46px; display: inline-flex; align-items: center; justify-content: center; }
+  .landing-proofline { flex-wrap: wrap; gap: 10px 18px; }
+  .landing-hero-index { display: none; }
+  .landing-preview { width: 100%; min-width: 0; max-width: 100%; }
+  .preview-body { min-width: 0; }
+  .preview-content { min-width: 0; width: 100%; }
+  .preview-rail { display: none; }
+  .preview-heading { gap: 10px; flex-wrap: wrap; }
+  .preview-heading strong { font-size: 15px; }
+  .preview-chip { white-space: normal; }
+  .preview-panels { grid-template-columns: minmax(0, 1fr); }
+  .preview-side-panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .preview-panel { min-width: 0; }
+  .preview-chart svg { width: 100%; height: auto; }
+  .preview-chart-foot { flex-wrap: wrap; gap: 6px 12px; }
+  .preview-caption { font-size: 10px; line-height: 1.5; }
+  .landing-principles, .landing-platform, .landing-cta { padding: 56px 18px; }
+  .landing-section-intro h2, .landing-platform-head h2, .landing-cta h2 {
+    font-size: clamp(29px, 7.5vw, 42px);
+    line-height: 1.08;
+  }
+  .landing-platform-head { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  .landing-tool-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .landing-tool { min-width: 0; padding: 14px; min-height: 190px; }
+  .landing-tool h3 { font-size: 15px; line-height: 1.25; }
+  .landing-tool p { font-size: 12px; line-height: 1.5; }
+  .landing-cta { display: flex; flex-direction: column; align-items: flex-start; gap: 22px; }
+  .landing-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; padding: 20px 18px; }
+  .landing-footer > span:nth-child(2) { flex: 1 1 100%; order: 3; }
+}
+@media (max-width: 390px) {
+  .landing-nav { padding-inline: 14px; }
+  .landing-nav nav { gap: 16px; font-size: 12px; }
+  .landing-nav-cta { font-size: 11px; padding: 9px 11px; }
+  .landing-hero { padding-inline: 14px; }
+  .landing-actions { display: grid; grid-template-columns: 1fr; }
+  .landing-actions a { width: 100%; }
+  .preview-side-panels { grid-template-columns: 1fr; }
+  .landing-principles, .landing-platform, .landing-cta { padding-inline: 14px; }
+  .landing-tool-grid { grid-template-columns: 1fr; }
+  .landing-tool { min-height: 0; }
+  .landing-footer { padding-inline: 14px; }
+  .mobile-feature-list .nav { font-size: 10px; }
+}
+@media (max-width: 900px) {
+  .main .row { min-width: 0; }
+  .main .row > * { max-width: 100%; }
+  .main input, .main select, .main textarea { min-width: 0; max-width: 100%; }
+  .main .grid3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+  .main .grid3 { grid-template-columns: minmax(0, 1fr); }
+  .main { padding: 16px 12px 32px; }
+  .side-head .brand { padding-bottom: 8px; }
+  .main h1 { font-size: clamp(19px, 5vw, 24px); line-height: 1.2; }
+}
+
+
+/* Landing preview: keep the visual dashboard visible and prevent caption collisions. */
+.landing-hero-visual { display: block; min-width: 0; }
+.landing-preview { display: block; width: 100%; min-width: 0; isolation: isolate; }
+.preview-body { min-width: 0; }
+.preview-content { min-width: 0; }
+.preview-chart svg {
+  display: block !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 150px;
+  aspect-ratio: 520 / 170;
+  overflow: visible;
+}
+.preview-caption {
+  position: static;
+  display: block;
+  padding: 10px 14px 12px;
+  border-top: 1px solid rgba(255,255,255,.07);
+  line-height: 1.5;
+}
+@media (max-width: 640px) {
+  .landing-hero-visual { margin: 0; }
+  .landing-preview { transform: none !important; overflow: hidden; }
+  .preview-body { display: grid; grid-template-columns: minmax(0,1fr); }
+  .preview-rail { display: none !important; }
+  .preview-content { width: 100%; padding: 13px 12px; }
+  .preview-heading { align-items: flex-start; }
+  .preview-panels { display: grid; grid-template-columns: minmax(0,1fr); }
+  .preview-side-panels { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .preview-chart svg { min-height: 132px; }
+  .preview-caption { overflow-wrap: anywhere; }
+}
+@media (max-width: 390px) {
+  .preview-side-panels { grid-template-columns: minmax(0,1fr); }
+  .preview-chart svg { min-height: 118px; }
+}

@@ -80,7 +80,6 @@ export default async function Overview({ searchParams }: { searchParams: Promise
             </nav>}
           </>
         )}
-        <p className="muted" style={{ fontSize: 11, marginBottom: 0 }}>Global CoinGecko listings are paginated. Search uses CoinGecko’s coin catalogue; availability depends on provider coverage and API limits.</p>
       </div>
       <div className="card">
         <h2>Trending Solana DEX pools</h2>

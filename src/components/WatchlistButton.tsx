@@ -61,10 +61,20 @@ export function WatchlistButton({ mint, label }: { mint: string | null | undefin
     }
   }
 
+  const actionLabel = saved ? "Remove from watchlist" : "Add to watchlist";
+
   return (
     <span className="watchlist-quick-add">
-      <button className="btn ghost" type="button" disabled={!mint || !ready} aria-pressed={saved} onClick={toggle}>
-        {saved ? "✓ In watchlist" : "☆ Add to watchlist"}
+      <button
+        className="watchlist-star"
+        type="button"
+        disabled={!mint || !ready}
+        aria-label={actionLabel}
+        aria-pressed={saved}
+        title={actionLabel}
+        onClick={toggle}
+      >
+        {saved ? "★" : "☆"}
       </button>
       {message && <span className="muted" role="status">{message}</span>}
     </span>

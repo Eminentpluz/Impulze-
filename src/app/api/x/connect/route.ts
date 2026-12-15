@@ -8,7 +8,7 @@ export async function GET(){
     const {clientId,redirectUri}=xOAuthConfig();
     const state=randomBytes(32).toString("base64url");
     const pkce=createPkce();
-    const payload=Buffer.from(JSON.stringify({state,verifier:pkce.verifier})).toString("base64url");
+    const payload=Buffer.from(JSON.stringify({state,verifier:pkce.verifier,sessionId})).toString("base64url");
     const url=new URL("https://x.com/i/oauth2/authorize");
     url.searchParams.set("response_type","code");
     url.searchParams.set("client_id",clientId);

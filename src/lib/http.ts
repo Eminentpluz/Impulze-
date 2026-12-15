@@ -118,8 +118,13 @@ export function createHttpClient(opts: HttpClientOptions) {
               const payload: unknown = JSON.parse(raw);
               if (payload && typeof payload === "object") {
                 const root = payload as Record<string, unknown>;
-                const error = root.error && typeof root.error === "object" ? root.error as Record<string, unknown> : root;
-                const message = typeof error.message === "string" ? error.message : typeof error.type === "string" ? error.type : null;
+                const status = root.status && typeof root.status === "object" ? root.status as Record<string, unknown> : null;
+                const error = root.error && typeof root.error === "object" ? root.error as Record<string, unknown> : null;
+                const message =
+                  (typeof error?.message === "string" ? error.message : null) ??
+                  (typeof root.error_message === "string" ? root.error_message : null) ??
+                  (typeof status?.error_message === "string" ? status.error_message : null) ??
+                  (typeof status?.message === "string" ? status.message : null);
                 if (message) detail += `: ${message.slice(0, 500)}`;
                 const requestId = typeof root.request_id === "string" ? root.request_id : null;
                 if (requestId) detail += ` (request ${requestId})`;

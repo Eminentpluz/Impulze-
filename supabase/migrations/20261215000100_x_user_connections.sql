@@ -11,5 +11,5 @@ create table if not exists public.x_user_connections (
   updated_at timestamptz not null default now()
 );
 alter table public.x_user_connections enable row level security;
-revoke all on public.x_user_connections from anon, authenticated;
+revoke all on public.x_user_connections from anon, authenticated;\ngrant all on public.x_user_connections to service_role;
 create index if not exists x_user_connections_x_user_id_idx on public.x_user_connections (x_user_id);

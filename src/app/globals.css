@@ -1068,3 +1068,73 @@ html[data-theme="light"] {
 .preview-tags i:nth-child(1) { background: var(--landing-cyan); }
 .preview-tags i:nth-child(2) { background: var(--landing-blue); }
 .preview-tags i:nth-child(3) { background: var(--landing-coral); }
+
+
+/* Refined category navigation: consistent rounded geometry, compact and quiet. */
+.side .group-title-link { display: block; border-radius: 10px; }
+.side .group h4 { border-radius: 8px; }
+.side .nav {
+  min-height: 36px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  transition: background .16s ease, color .16s ease, border-color .16s ease;
+}
+.side a.nav.active {
+  border: 1px solid rgba(var(--page-accent-rgb),.22);
+  border-radius: 10px;
+  box-shadow: inset 2px 0 0 var(--page-accent);
+}
+.side .mobile-category-tab {
+  min-height: 34px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  font-size: 10px;
+  letter-spacing: .01em;
+  transition: background .16s ease, border-color .16s ease, color .16s ease;
+}
+.side .mobile-category-tab.active {
+  background: rgba(167,139,250,.12);
+  color: var(--text);
+  border-color: rgba(167,139,250,.42);
+  box-shadow: inset 0 -2px 0 var(--page-accent);
+}
+.side .mobile-feature-section {
+  margin-top: 2px;
+  padding: 9px;
+  border: 1px solid rgba(167,139,250,.12);
+  border-radius: 12px;
+  background: rgba(255,255,255,.018);
+}
+.side .mobile-feature-heading {
+  margin: 0 3px 7px;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+.side .mobile-feature-list { gap: 5px; }
+.side .mobile-feature-list .nav {
+  min-height: 32px;
+  padding: 7px 9px;
+  border-radius: 9px;
+}
+@media (min-width: 901px) {
+  .side .group { margin-bottom: 18px; }
+  .side .group h4 { margin-bottom: 7px; }
+  .side .nav { margin: 2px 0; }
+}
+@media (max-width: 900px) {
+  .side .mobile-category-grid { gap: 6px; padding-bottom: 7px; }
+  .side .mobile-feature-section { padding: 8px; }
+  .side .mobile-feature-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .side .mobile-feature-list .nav {
+    flex: 0 1 auto;
+    width: auto;
+    max-width: 100%;
+  }
+}

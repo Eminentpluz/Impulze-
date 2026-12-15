@@ -66,3 +66,29 @@ test("CoinGecko HTTP errors include provider error_message details", async () =>
     error instanceof ProviderError && error.message.includes("invalid ids parameter"),
   );
 });
+
+
+test("CoinGecko search preserves real catalogue results when market enrichment rejects IDs", async () => {
+  const fetchImpl: typeof fetch = async (input) => {
+    const url = new URL(String(input));
+    if (url.pathname.endsWith("/search")) {
+      return response({ coins: [
+        { id: "fish", symbol: "fish", name: "Fish", market_cap_rank: 500 },
+        { id: "fish-token", symbol: "fsh", name: "Fish Token", market_cap_rank: null },
+      ] });
+    }
+    return response({ status: { error_code: 400, error_message: "invalid ids parameter" } }, 400);
+  };
+  const http = createHttpClient({
+    source: "coingecko", baseUrl: "https://api.coingecko.com/api/v3",
+    fetchImpl, retries: 0, minIntervalMs: 0, sleep: async () => {},
+  });
+  const provider = createCoinGecko({ key: null, plan: "demo" }, http);
+  const result = await provider.searchMarkets("fish");
+
+  assert.equal(result.data.length, 2);
+  assert.equal(result.data[0]?.name, "Fish");
+  assert.equal(result.data[0]?.priceUsd, null);
+  assert.equal(result.data[1]?.marketCapUsd, null);
+  assert.equal(result.meta.source, "coingecko search catalogue");
+});

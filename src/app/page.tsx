@@ -11,23 +11,11 @@ const tools = [
   { name: "Market Time Machine", group: "Review", copy: "Review historical market movement using available market candles.", href: "/time-machine", number: "08" },
 ];
 
-function OrbitMark() {
-  return (
-    <span className="landing-mark" aria-hidden="true">
-      <svg viewBox="0 0 32 32" fill="none">
-        <circle cx="16" cy="16" r="10.5" stroke="currentColor" strokeWidth="1.5" />
-        <ellipse cx="16" cy="16" rx="14" ry="5.2" transform="rotate(-34 16 16)" stroke="currentColor" strokeWidth="1.5" />
-        <circle cx="25.2" cy="8.2" r="2.2" fill="currentColor" />
-      </svg>
-    </span>
-  );
-}
-
 function ProductPreview() {
   return (
     <div className="landing-preview" aria-label="Illustrative preview of the Impulze analytics workspace">
       <div className="preview-topbar">
-        <div className="preview-brand"><OrbitMark /><span>IMPULZE</span></div>
+        <div className="preview-brand"><span>IMPULZE</span></div>
         <span className="preview-network"><i /> SOLANA MAINNET</span>
       </div>
       <div className="preview-body">
@@ -68,7 +56,7 @@ export default function Landing() {
   return (
     <main className="landing-page">
       <header className="landing-nav">
-        <Link href="/" className="landing-wordmark" aria-label="Impulze home"><OrbitMark /><span>IMPULZE</span></Link>
+        <Link href="/" className="landing-wordmark" aria-label="Impulze home"><span>IMPULZE</span></Link>
         <nav aria-label="Main navigation">
           <a href="#platform">Platform</a>
           <a href="#principles">Our approach</a>
@@ -126,7 +114,7 @@ export default function Landing() {
       </section>
 
       <footer className="landing-footer">
-        <Link href="/" className="landing-wordmark"><OrbitMark /><span>IMPULZE</span></Link>
+        <Link href="/" className="landing-wordmark"><span>IMPULZE</span></Link>
         <span>Solana on-chain analytics. Evidence over assumptions.</span>
         <span>© {new Date().getFullYear()} Impulze</span>
       </footer>

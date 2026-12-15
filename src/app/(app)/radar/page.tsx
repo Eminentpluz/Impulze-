@@ -1,6 +1,7 @@
 import { createGeckoTerminal } from "../../../lib/providers/geckoterminal.ts";
 import { usdCompact, pct } from "../../../lib/format.ts";
 import { Shell, Provenance, ErrorState, Empty } from "../../../components/ui.tsx";
+import { WatchlistButton } from "../../../components/WatchlistButton.tsx";
 import { discoverAlphaCandidates, scorePools, type ScoredPool, type AlphaCandidate } from "../../../radar/pool-intelligence.ts";
 export const dynamic = "force-dynamic";
 const terminal = createGeckoTerminal();
@@ -70,7 +71,7 @@ export default async function PulseRadar({searchParams}:{searchParams:Promise<{q
               <thead><tr><th>Rank</th><th>Pool</th>{(view === "new" || view === "discovery") && <th>Discovery</th>}<th>DEX</th><th className="r">Pulse</th><th className="r">Coverage</th><th className="r">Liquidity</th><th className="r">Volume 24h</th><th className="r">24h</th><th>Investigate</th></tr></thead>
               <tbody>{filtered.map((pool,index) => (
                 <tr key={pool.address}>
-                  <td>{index + 1}</td><td>{pool.name}</td>{(view === "new" || view === "discovery") && <td>{"discoverySource" in pool && pool.discoverySource === "new-pool-feed" ? "New pool" : "Trending feed"}</td>}<td>{pool.dex ?? "—"}</td>
+                  <td>{index + 1}</td><td><strong>{pool.name}</strong><div style={{ marginTop: 6 }}><WatchlistButton mint={pool.baseTokenAddress} label={pool.name} /></div></td>{(view === "new" || view === "discovery") && <td>{"discoverySource" in pool && pool.discoverySource === "new-pool-feed" ? "New pool" : "Trending feed"}</td>}<td>{pool.dex ?? "—"}</td>
                   <td className="r num">{pool.pulse.score === null ? "—" : pool.pulse.score + "/100"}</td>
                   <td className="r num">{pool.pulse.coverage}%</td><td className="r num">{usdCompact(pool.liquidityUsd)}</td><td className="r num">{usdCompact(pool.volume24hUsd)}</td>
                   <td className={`r num ${changeClass(pool.change24hPct)}`}>{pct(pool.change24hPct)}</td>

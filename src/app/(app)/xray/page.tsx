@@ -36,9 +36,8 @@ export default async function XRay({ searchParams }: { searchParams: Promise<{ m
         ? <div className="banner err" role="alert">{out.message}</div>
         : <ErrorState source="Solana RPC" error={new Error(out.message)} />;
     } else {
-      const { account: d, checks, limitations } = out.report;
+      const { account: d, checks } = out.report;
       const extra = "error" in intel ? null : intel;
-      const allLimitations = extra ? extra.limitations : ["Additional holder, liquidity, extension and creator intelligence could not be loaded.", "A clean authority result is not a safety guarantee."];
       body = (
         <>
           <div className="card">
@@ -53,7 +52,6 @@ export default async function XRay({ searchParams }: { searchParams: Promise<{ m
             <Checks title="Holder concentration" checks={extra.holderChecks} />
             {extra.holders.length > 0 && <div className="card">
               <h2>Largest observed token accounts</h2>
-              <p className="muted">Top 20 token accounts only. Owner resolution is best-effort; pool and program accounts may be included.</p>
               <div className="tbl-wrap"><table><thead><tr><th>Account / owner</th><th>Amount</th><th>Supply share</th></tr></thead><tbody>
                 {extra.holders.slice(0,10).map((h,i)=><tr key={h.owner + i}><td className="mono" style={{wordBreak:"break-all"}}>{h.owner}</td><td className="num">{h.amount}</td><td className="num">{h.sharePct.toFixed(2)}%</td></tr>)}
               </tbody></table></div>
@@ -64,11 +62,10 @@ export default async function XRay({ searchParams }: { searchParams: Promise<{ m
               <div className="tbl-wrap"><table><thead><tr><th>Pool</th><th>Liquidity</th><th>24h volume</th></tr></thead><tbody>
                 {extra.pools.slice(0,5).map((p,i)=><tr key={p.name+i}><td>{p.name}</td><td className="num">{p.liquidityUsd.toLocaleString("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0})}</td><td className="num">{p.volume24hUsd.toLocaleString("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0})}</td></tr>)}
               </tbody></table></div>
-              <p className="muted">Source: GeckoTerminal. Pool liquidity is not proof of locked or burned liquidity.</p>
             </div>}
             <Checks title="Creator intelligence" checks={extra.creatorChecks} />
           </> : <div className="banner err">Additional intelligence unavailable: {"error" in intel ? intel.error : "unknown error"}</div>}
-          <div className="banner"><strong>Scope and limitations.</strong><ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>{[...limitations, ...allLimitations].map((l) => <li key={l}>{l}</li>)}</ul></div>
+          <p className="muted">Authority checks are evidence, not a safety guarantee.</p>
           <Provenance meta={out.meta} />
         </>
       );

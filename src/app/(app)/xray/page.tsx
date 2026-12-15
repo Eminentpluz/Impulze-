@@ -39,7 +39,7 @@ export default async function XRay({ searchParams }: { searchParams: Promise<{ m
       const { account: d, checks } = out.report;
       const extra = "error" in intel ? null : intel;
       body = (
-        <>
+        <div className="xray-results">
           <div className="card">
             <h2>Mint</h2>
             <p className="mono" style={{ wordBreak: "break-all", margin: 0 }}>{d.mint}</p>
@@ -67,7 +67,7 @@ export default async function XRay({ searchParams }: { searchParams: Promise<{ m
           </> : <div className="banner err">Additional intelligence unavailable: {"error" in intel ? intel.error : "unknown error"}</div>}
           <p className="muted">Authority checks are evidence, not a safety guarantee.</p>
           <Provenance meta={out.meta} />
-        </>
+        </div>
       );
     }
   }

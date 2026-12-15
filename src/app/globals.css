@@ -75,8 +75,8 @@ input:focus, button:focus-visible, a:focus-visible { outline: 2px solid var(--vi
 .bu-bubble.selected{filter:brightness(1.22) drop-shadow(0 0 8px rgba(167,139,250,.5))}
 .bu-bubble:focus-visible circle{stroke:#fff;stroke-width:3}
 .bu-bubble circle{transition:stroke .18s ease,stroke-width .18s ease}
-.bu-symbol{paint-order:stroke;stroke:rgba(9,7,18,.52);stroke-width:2px;stroke-linejoin:round;filter:drop-shadow(0 1px 3px rgba(0,0,0,.72))}
-.bu-value{paint-order:stroke;stroke:rgba(9,7,18,.5);stroke-width:1.5px;stroke-linejoin:round}
+.bu-symbol{fill:#fff;paint-order:stroke;stroke:rgba(12,8,24,.92);stroke-width:3px;stroke-linejoin:round;font-size:12px;font-weight:750;letter-spacing:-.25px;filter:none}
+.bu-value{fill:#fff;paint-order:stroke;stroke:rgba(12,8,24,.95);stroke-width:2.5px;stroke-linejoin:round;font-size:9px;font-weight:700;filter:none}
 .bu-dot.low{background:#5F9BFF}.bu-dot.high{background:#D77BFA}
 
 @media(prefers-reduced-motion:reduce){.bu-bubble,.bu-bubble circle{transition:none}}

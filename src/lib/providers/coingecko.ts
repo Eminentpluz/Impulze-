@@ -1,4 +1,4 @@
-import { createHttpClient, type HttpClient } from "../http.ts";
+import { createHttpClient, ProviderError, type HttpClient } from "../http.ts";
 import { trackerFor } from "../health.ts";
 import { isRecord, num } from "../validate.ts";
 import type { MarketCoin, MarketDataProvider } from "./types.ts";
@@ -31,6 +31,10 @@ function parseMarketCoins(json: unknown): MarketCoin[] {
     };
   });
 }
+
+const SEARCH_LIMIT = 50;
+// Keep each /coins/markets request comfortably below CoinGecko's ids limit.
+const MARKET_BATCH_SIZE = 20;
 
 export function createCoinGecko(
   cfg: { key: string | null; plan: "demo" | "pro" },
@@ -67,12 +71,13 @@ export function createCoinGecko(
     async searchMarkets(query) {
       const clean = query.trim().slice(0, 100);
       if (!clean) return this.listMarkets(1, 100);
+
       const search = await http.get<CoinGeckoSearchCoin[]>("/search", {
         query: { query: clean },
         validate(json) {
           if (!isRecord(json) || !Array.isArray(json.coins)) throw new Error("unexpected search response");
-          return json.coins.slice(0, 50).flatMap((row): CoinGeckoSearchCoin[] => {
-            if (!isRecord(row) || typeof row.id !== "string") return [];
+          return json.coins.slice(0, SEARCH_LIMIT).flatMap((row): CoinGeckoSearchCoin[] => {
+            if (!isRecord(row) || typeof row.id !== "string" || !row.id.trim()) return [];
             return [{
               id: row.id,
               symbol: String(row.symbol ?? "").toUpperCase(),
@@ -82,12 +87,51 @@ export function createCoinGecko(
           });
         },
       });
+
       if (search.data.length === 0) return { data: [], meta: search.meta };
-      const markets = await http.get<MarketCoin[]>("/coins/markets", {
-        query: { vs_currency: "usd", ids: search.data.map((coin) => coin.id).join(","), order: "market_cap_desc", per_page: 50, page: 1, price_change_percentage: "24h" },
-        validate: parseMarketCoins,
-      });
-      return { ...markets, meta: { ...markets.meta, source: "coingecko search + markets" } };
+
+      const batches: CoinGeckoSearchCoin[][] = [];
+      for (let i = 0; i < search.data.length; i += MARKET_BATCH_SIZE) {
+        batches.push(search.data.slice(i, i + MARKET_BATCH_SIZE));
+      }
+
+      const marketResults = await Promise.all(batches.map(async (batch) => {
+        const ids = batch.map((coin) => coin.id).join(",");
+        try {
+          return await http.get<MarketCoin[]>("/coins/markets", {
+            query: {
+              vs_currency: "usd",
+              ids,
+              per_page: batch.length,
+              page: 1,
+              price_change_percentage: "24h",
+            },
+            validate: parseMarketCoins,
+          });
+        } catch (error) {
+          // Some CoinGecko deployments reject optional market fields. Retry the
+          // same exact IDs with the minimum supported market query, not fake data.
+          if (!(error instanceof ProviderError) || error.status !== 400) throw error;
+          return http.get<MarketCoin[]>("/coins/markets", {
+            query: { vs_currency: "usd", ids, per_page: batch.length, page: 1 },
+            validate: parseMarketCoins,
+          });
+        }
+      }));
+
+      const data = marketResults.flatMap((result) => result.data);
+      data.sort((a, b) => (a.rank ?? Number.MAX_SAFE_INTEGER) - (b.rank ?? Number.MAX_SAFE_INTEGER));
+      const latest = marketResults[marketResults.length - 1]!;
+      return {
+        data,
+        meta: {
+          ...latest.meta,
+          source: "coingecko search + markets",
+          cached: search.meta.cached && marketResults.every((result) => result.meta.cached),
+          stale: search.meta.stale || marketResults.some((result) => result.meta.stale),
+          latencyMs: search.meta.latencyMs + marketResults.reduce((sum, result) => sum + result.meta.latencyMs, 0),
+        },
+      };
     },
   };
 }

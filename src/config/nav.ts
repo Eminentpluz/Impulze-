@@ -7,7 +7,11 @@ export const NAV: NavGroup[] = [
   { title: "On-chain", items: [
     { label: "Pulse Radar", href: "/radar" }, { label: "Bubble Universe", href: "/bubble" },
     { label: "Token X-Ray", href: "/xray" }, { label: "Token DNA", href: "/dna" },
-    { label: "Smart Money", href: "/smart-money" }, { label: "AI Investigation", href: "/investigation" }, { label: "Narrative Radar", href: "/narrative-radar" },
+    { label: "Smart Money", href: "/smart-money" },
+  ] },
+  { title: "Intelligence", items: [
+    { label: "AI Investigation", href: "/investigation" },
+    { label: "Narrative Radar", href: "/narrative-radar" },
   ] },
   { title: "Research", items: [
     { label: "Market Time Machine", href: "/time-machine" }, { label: "What If Simulator", href: "/whatif" },

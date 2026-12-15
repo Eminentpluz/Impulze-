@@ -1,5 +1,5 @@
 import "server-only";
-import {createCipheriv,createDecipheriv,createHmac,randomBytes,timingSafeEqual,createHash} from "node:crypto";
+import {createCipheriv,createDecipheriv,createHmac,randomBytes,randomUUID,timingSafeEqual,createHash} from "node:crypto";
 import {cookies} from "next/headers";
 
 const SESSION_COOKIE="impulze_x_session";
@@ -15,7 +15,7 @@ export function verifySigned(value:string|undefined){if(!value)return null;const
 export function encryptToken(value:string){const iv=randomBytes(12),cipher=createCipheriv("aes-256-gcm",encryptionKey(),iv);const body=Buffer.concat([cipher.update(value,"utf8"),cipher.final()]);return [iv.toString("base64url"),cipher.getAuthTag().toString("base64url"),body.toString("base64url")].join(".");}
 export function decryptToken(value:string){const [iv,tag,body]=value.split(".");if(!iv||!tag||!body)throw new Error("Stored X credential is malformed");const decipher=createDecipheriv("aes-256-gcm",encryptionKey(),Buffer.from(iv,"base64url"));decipher.setAuthTag(Buffer.from(tag,"base64url"));return Buffer.concat([decipher.update(Buffer.from(body,"base64url")),decipher.final()]).toString("utf8");}
 export async function getOrCreateSession(){const jar=await cookies(),existing=verifySigned(jar.get(SESSION_COOKIE)?.value);if(existing&&/^[0-9a-f-]{36}$/i.test(existing))return existing;const id=cryptoRandomId();jar.set(SESSION_COOKIE,signedValue(id),{httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"lax",path:"/",maxAge:60*60*24*30});return id;}
-function cryptoRandomId(){return randomBytes(16).toString("hex").replace(/^(........)(....)(....)(....)(............)$/,"$1-$2-4$3-a$4-$5");}
+function cryptoRandomId(){return randomUUID();}
 export async function getSession(){const jar=await cookies();const id=verifySigned(jar.get(SESSION_COOKIE)?.value);return id&&/^[0-9a-f-]{36}$/i.test(id)?id:null;}
 export function oauthCookieName(){return OAUTH_COOKIE;}
 export function xScopes(){return scopes.join(" ");}

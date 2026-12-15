@@ -66,13 +66,27 @@ export function WatchlistButton({ mint, label }: { mint: string | null | undefin
   return (
     <span className="watchlist-quick-add">
       <button
-        className="watchlist-star"
         type="button"
         disabled={!mint || !ready}
         aria-label={actionLabel}
         aria-pressed={saved}
         title={actionLabel}
         onClick={toggle}
+        style={{
+          display: "inline-grid",
+          placeItems: "center",
+          width: 28,
+          height: 28,
+          padding: 0,
+          border: "1px solid var(--border)",
+          borderRadius: 7,
+          background: "transparent",
+          color: saved ? "var(--page-accent, var(--violet-2))" : "var(--muted)",
+          fontSize: 18,
+          lineHeight: 1,
+          cursor: mint && ready ? "pointer" : "not-allowed",
+          opacity: mint && ready ? 1 : 0.5,
+        }}
       >
         {saved ? "★" : "☆"}
       </button>

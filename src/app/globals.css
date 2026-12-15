@@ -69,16 +69,17 @@ input:focus, button:focus-visible, a:focus-visible { outline: 2px solid var(--vi
  border-color:#302744;
 }
 .bu-map-card{background:linear-gradient(145deg,rgba(24,20,37,.98),rgba(15,15,23,.98));}
-.bu-bubble{transform-box:fill-box;transform-origin:center;animation:bu-float 5.5s ease-in-out infinite;transition:filter .22s ease;}
-.bu-bubble:nth-of-type(3n){animation-delay:-1.8s}
-.bu-bubble:nth-of-type(3n + 1){animation-delay:-3.4s}
-.bu-bubble:hover,.bu-bubble:focus-visible,.bu-bubble.selected{filter:brightness(1.16);animation-play-state:paused}
-.bu-bubble.selected{transform:scale(1.055)}
+/* Keep packed sphere coordinates fixed; interaction feedback must never alter layout. */
+.bu-bubble{cursor:pointer;transition:filter .18s ease;outline:none}
+.bu-bubble:hover,.bu-bubble:focus-visible{filter:brightness(1.2) drop-shadow(0 0 5px rgba(167,139,250,.34))}
+.bu-bubble.selected{filter:brightness(1.22) drop-shadow(0 0 8px rgba(167,139,250,.5))}
+.bu-bubble:focus-visible circle{stroke:#fff;stroke-width:3}
+.bu-bubble circle{transition:stroke .18s ease,stroke-width .18s ease}
 .bu-symbol{paint-order:stroke;stroke:rgba(9,7,18,.52);stroke-width:2px;stroke-linejoin:round;filter:drop-shadow(0 1px 3px rgba(0,0,0,.72))}
 .bu-value{paint-order:stroke;stroke:rgba(9,7,18,.5);stroke-width:1.5px;stroke-linejoin:round}
 .bu-dot.low{background:#5F9BFF}.bu-dot.high{background:#D77BFA}
-@keyframes bu-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
-@media(prefers-reduced-motion:reduce){.bu-bubble{animation:none;transition:none}}
+
+@media(prefers-reduced-motion:reduce){.bu-bubble,.bu-bubble circle{transition:none}}
 
 
 .coin-mobile-list { display: none; }

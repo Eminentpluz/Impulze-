@@ -3,7 +3,7 @@ export interface NavGroup { title: string | null; items: NavItem[] }
 
 /** href: null = planned module, rendered disabled (never a dead link). Roadmap in docs/FEATURES.md. */
 export const NAV: NavGroup[] = [
-  { title: null, items: [{ label: "Overview", href: "/overview" }, { label: "Data Health", href: "/status" }] },
+  { title: null, items: [{ label: "Overview", href: "/overview" }] },
   { title: "On-chain", items: [
     { label: "Pulse Radar", href: "/radar" }, { label: "Bubble Universe", href: "/bubble" },
     { label: "Token X-Ray", href: "/xray" }, { label: "Token DNA", href: "/dna" },
@@ -15,7 +15,7 @@ export const NAV: NavGroup[] = [
   ] },
   { title: "Ecosystem", items: [
     { label: "Developer API", href: "/api" }, { label: "Media & Reports", href: "/reports" },
-    { label: "Community Intelligence", href: null }, { label: "Integrations", href: "/integrations" },
+    { label: "Community Intelligence", href: null },
   ] },
   { title: "Personal", items: [{ label: "Watchlists", href: "/watchlists" }, { label: "Notifications", href: "/notifications" }, { label: "Settings", href: "/settings" }] },
 ];

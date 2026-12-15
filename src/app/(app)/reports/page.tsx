@@ -11,13 +11,11 @@ export default async function Reports(){
   return <Shell title="Media & Reports" sub="Publish and export a timestamped snapshot of observed Solana market conditions.">
     <section className="card"><div className="row" style={{justifyContent:"space-between"}}><h2>Daily Pulse Report</h2><div className="row"><a className="btn ghost" href="/api/v1/reports/daily">JSON ↗</a><a className="btn" href="/api/v1/reports/daily?format=csv">Export CSV ↗</a></div></div>
       {error?<ErrorState source="GeckoTerminal" error={new Error(error)}/>:rows.length===0?<Empty>No market observations are available for this report.</Empty>:<>
-        <p className="muted">Top {rows.length} observed pools ranked by the shared Pulse scoring engine. Generated from the current provider response, not a stored historical snapshot or investment recommendation.</p>
         <div className="tbl-wrap"><table><thead><tr><th>#</th><th>Pool</th><th>DEX</th><th className="r">Pulse</th><th className="r">Coverage</th><th className="r">Liquidity</th><th className="r">Volume 24h</th><th className="r">24h</th></tr></thead><tbody>
           {rows.map((p,i)=><tr key={p.address}><td>{i+1}</td><td>{p.name}</td><td>{p.dex??"—"}</td><td className="r num">{p.pulse.score??"—"}</td><td className="r num">{p.pulse.coverage}%</td><td className="r num">{usdCompact(p.liquidityUsd)}</td><td className="r num">{usdCompact(p.volume24hUsd)}</td><td className={`r num ${p.change24hPct===null||p.change24hPct===0?"muted":p.change24hPct>0?"pos":"neg"}`}>{pct(p.change24hPct)}</td></tr>)}
         </tbody></table></div>
       </>}
       {result&&<Provenance meta={result.meta}/>}
-      <p className="muted">This module currently provides live report rendering and CSV/JSON export. Permanent report links, image cards, AI-written posts and scheduled delivery need persistent storage and external publishing credentials.</p>
     </section>
   </Shell>;
 }

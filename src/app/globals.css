@@ -1138,3 +1138,33 @@ html[data-theme="light"] {
     max-width: 100%;
   }
 }
+
+
+/* Token X-Ray: dense, readable evidence typography without changing other tools. */
+.xray-results { font-size: 12px; }
+.xray-results .card { padding: 14px; margin-bottom: 12px; }
+.xray-results .card h2 { font-size: 13px; line-height: 1.35; margin-bottom: 9px; }
+.xray-results .card p { font-size: 11px; line-height: 1.5; }
+.xray-results .tbl-wrap table { font-size: 11px; }
+.xray-results .tbl-wrap th {
+  font-size: 9px;
+  line-height: 1.35;
+  padding: 7px 8px;
+}
+.xray-results .tbl-wrap td {
+  font-size: 10px;
+  line-height: 1.45;
+  padding: 7px 8px;
+}
+.xray-results .tbl-wrap td .pill { font-size: 9px; padding: 2px 6px; }
+.xray-results .mono { font-size: 10px; }
+.xray-results .muted { font-size: 10px; }
+.xray-results > .muted { line-height: 1.5; }
+@media (max-width: 700px) {
+  .xray-results .card { padding: 10px; margin-bottom: 9px; }
+  .xray-results .card h2 { font-size: 12px; margin-bottom: 7px; }
+  .xray-results .tbl-wrap th { font-size: 8px; padding: 6px 5px; }
+  .xray-results .tbl-wrap td { font-size: 9px; padding: 6px 5px; line-height: 1.4; }
+  .xray-results .tbl-wrap td .pill { font-size: 8px; }
+  .xray-results .mono { font-size: 9px; }
+}

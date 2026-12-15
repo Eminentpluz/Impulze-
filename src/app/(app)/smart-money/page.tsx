@@ -14,7 +14,6 @@ export default async function SmartMoney({searchParams}:{searchParams:Promise<{a
     if(!heliusResult){try{rpcResult=await rpc.getWalletActivity(address,10);}catch(e){if(!error)error=e instanceof Error?e.message:"Solana RPC request failed";}}
   }
   const transfers=heliusResult?.data.data??[],activity=rpcResult?.data??[];
-  return <Shell title="Smart Money" sub="Inspect wallet movement evidence. Wallet activity alone is not proof of profitability or smart-money status.">
     <section className="card"><h2>Wallet activity explorer</h2>
       <form method="get" className="row">
         <input name="address" type="text" defaultValue={address} placeholder="Paste Solana wallet address" aria-label="Wallet address" spellCheck={false}/>
@@ -30,7 +29,6 @@ export default async function SmartMoney({searchParams}:{searchParams:Promise<{a
       {address&&rpcResult&&<><h3>Recent transaction balance changes · {activity.length}</h3>{activity.length===0?<Empty>No recent token balance changes were found in the returned signatures.</Empty>:<div className="tbl-wrap"><table><thead><tr><th>Time</th><th>Signature</th><th>Token balance changes</th><th className="r">SOL delta</th><th>Status</th></tr></thead><tbody>
         {activity.map(row=><tr key={row.signature}><td>{row.blockTime?new Date(row.blockTime*1000).toLocaleString("en-US"):"—"}</td><td><a href={"https://solscan.io/tx/"+encodeURIComponent(row.signature)} target="_blank" rel="noreferrer">{row.signature.slice(0,8)}… ↗</a></td><td>{row.tokenChanges.length?row.tokenChanges.map(change=><div key={change.mint}><code>{change.mint.slice(0,5)}…{change.mint.slice(-5)}</code> <strong className={change.delta.startsWith("-")?"neg":"pos"}>{change.delta}</strong></div>):"No owner-attributed token balance delta"}</td><td className="r num">{row.nativeLamportsDelta??"—"}</td><td>{row.status}</td></tr>)}
       </tbody></table></div>}<Provenance meta={rpcResult.meta}/></>}
-      <p className="muted">RPC fallback is a recent transaction snapshot, not a complete indexed history. Token balance changes do not identify every counterparty. Smart-money scoring still requires historical cost basis, PnL, wallet attribution and time-window analysis. Top holders are not automatically smart money.</p>
     </section>
   </Shell>;
 }
